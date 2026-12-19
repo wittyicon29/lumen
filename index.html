@@ -1,0 +1,1221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060d0f">
+<title>Lumen — a chorus of fireflies</title>
+<meta name="description" content="An interactive field of fireflies that slowly teach themselves to flash, and sing, in unison. No conductor. No leader. Only company.">
+<style>
+  :root{
+    --ink:#f4ead4;
+    --gold:#f4c66b;
+    --honey:#ffd98a;
+    --cream:#fff1d6;
+    --line:rgba(255,224,170,.14);
+    --serif:"Cormorant Garamond","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+    --sans:ui-sans-serif,"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#060d0f;color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  body{position:relative;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+  button{font-family:inherit}
+  #sky{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair;outline:none}
+
+  /* ─────────────────────────  interface veil  ───────────────────────── */
+  .ui{transition:opacity .5s ease}
+  body.ui-hidden .ui{opacity:0 !important;pointer-events:none !important}
+
+  /* ─────────────────────────  title & coherence  ───────────────────────── */
+  .hud{
+    position:fixed;z-index:3;left:clamp(24px,4.4vw,70px);top:clamp(26px,5.4vh,54px);
+    max-width:min(560px,56vw);pointer-events:none;
+    animation:rise 1.5s .15s cubic-bezier(.2,.7,.2,1) backwards;
+  }
+  /* A breath of deeper night behind the lettering keeps it legible even at
+     the peak of a collective flash. */
+  .hud::before{
+    content:"";position:absolute;z-index:-1;inset:-74px -150px -70px -110px;pointer-events:none;
+    background:radial-gradient(ellipse at 34% 42%,rgba(2,8,10,.78) 0%,rgba(2,8,10,.55) 38%,rgba(2,8,10,.18) 62%,rgba(2,8,10,0) 78%);
+  }
+  .hud{z-index:3;isolation:isolate}
+  .kicker{
+    display:flex;align-items:center;gap:13px;margin:0;
+    font-size:10px;font-weight:600;letter-spacing:.31em;text-transform:uppercase;
+    color:rgba(244,206,138,.78);white-space:nowrap;
+  }
+  .kicker::before{content:"";width:30px;height:1px;background:linear-gradient(90deg,rgba(244,206,138,.25),rgba(244,206,138,.9));flex:none}
+  .brand{
+    margin:15px 0 0 -5px;font-family:var(--serif);font-weight:400;font-style:italic;
+    font-size:clamp(68px,8.6vw,122px);line-height:.9;letter-spacing:-.028em;
+    background:linear-gradient(128deg,#fffaf0 4%,#ffebc0 42%,#f6c988 76%,#e7ad68 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 6px 34px rgba(255,185,86,.17));
+    padding:0 .08em .1em 0;
+  }
+  .tagline{
+    margin:10px 0 0 4px;font-family:var(--serif);font-style:italic;font-weight:400;
+    font-size:clamp(17px,1.48vw,21.5px);letter-spacing:.012em;color:rgba(247,236,212,.77);
+    text-shadow:0 2px 18px rgba(1,6,7,.85);
+  }
+  .readout{display:flex;align-items:center;gap:15px;margin:clamp(22px,3.7vh,38px) 0 0 5px;width:max-content}
+  .figure{
+    display:flex;align-items:baseline;font-family:"Segoe UI Variable Display","Segoe UI",var(--sans);
+    font-weight:200;font-size:clamp(48px,4.8vw,66px);line-height:.82;letter-spacing:-.05em;
+    color:#fff3d7;font-variant-numeric:tabular-nums lining-nums;
+    text-shadow:0 0 30px rgba(255,199,108,.3),0 2px 10px rgba(0,0,0,.35);
+    min-width:1.96em;
+  }
+  .figure .pct{font-size:.42em;font-weight:300;letter-spacing:0;margin-left:3px;color:var(--honey)}
+  .readout-meta{display:flex;flex-direction:column;gap:6px;padding-left:16px;border-left:1px solid rgba(255,224,170,.2)}
+  .readout-label{font-size:9.5px;font-weight:600;letter-spacing:.26em;text-transform:uppercase;color:rgba(244,203,134,.76)}
+  .readout-state{font-family:var(--serif);font-style:italic;font-size:clamp(18px,1.5vw,22px);line-height:1;color:#f7e8c9;min-width:8ch;text-shadow:0 2px 14px rgba(0,0,0,.5)}
+
+  /* ─────────────────────────  phase wheel  ───────────────────────── */
+  .wheel-wrap{
+    position:fixed;z-index:3;left:clamp(24px,4.4vw,70px);bottom:clamp(24px,4.4vh,44px);
+    display:flex;align-items:center;gap:18px;pointer-events:none;
+    animation:rise 1.5s .55s cubic-bezier(.2,.7,.2,1) backwards;
+  }
+  .wheel-wrap::before{
+    content:"";position:absolute;z-index:-1;inset:-46px -96px -40px -96px;pointer-events:none;
+    background:radial-gradient(ellipse at 34% 56%,rgba(2,8,10,.8) 0%,rgba(2,8,10,.5) 42%,rgba(2,8,10,0) 74%);
+  }
+  #wheel{display:block;width:118px;height:118px;flex:none;filter:drop-shadow(0 0 20px rgba(255,196,100,.07))}
+  .wheel-copy{max-width:174px}
+  .wheel-title{margin:0 0 7px;font-size:9px;font-weight:600;letter-spacing:.25em;text-transform:uppercase;color:rgba(244,203,134,.66)}
+  .wheel-desc{margin:0;font-family:var(--serif);font-style:italic;font-size:15.5px;line-height:1.42;color:rgba(236,228,206,.64);text-shadow:0 2px 14px rgba(0,0,0,.6)}
+
+  /* ─────────────────────────  gesture hints  ───────────────────────── */
+  .hints{
+    position:fixed;z-index:2;bottom:26px;left:calc((100vw - 380px)/2);transform:translateX(-50%);
+    display:none;align-items:center;gap:9px;white-space:nowrap;pointer-events:none;padding:8px 16px;border-radius:999px;
+    background:rgba(5,12,13,.42);border:1px solid rgba(255,230,180,.06);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    font-size:9.5px;font-weight:500;letter-spacing:.17em;text-transform:uppercase;color:rgba(238,228,203,.43);
+    text-shadow:0 1px 10px rgba(0,0,0,.8);
+  }
+  .hints .dot{width:3px;height:3px;border-radius:50%;background:rgba(244,198,107,.55);flex:none}
+  .hints kbd{font:inherit;letter-spacing:.12em;color:rgba(255,222,158,.72);border:1px solid rgba(255,222,158,.25);border-radius:5px;padding:2px 6px;margin-right:2px;background:rgba(255,220,150,.045)}
+
+  /* ─────────────────────────  conductor's panel  ───────────────────────── */
+  .panel{
+    position:fixed;z-index:5;top:clamp(18px,3vh,32px);right:clamp(18px,2.2vw,32px);
+    width:min(338px,calc(100vw - 36px));max-height:calc(100vh - 2*clamp(18px,3vh,32px));overflow-y:auto;
+    padding:24px 24px 19px;border-radius:25px;pointer-events:auto;
+    background:linear-gradient(158deg,rgba(19,33,31,.74) 0%,rgba(10,20,19,.62) 48%,rgba(8,16,17,.58) 100%);
+    border:1px solid var(--line);
+    -webkit-backdrop-filter:blur(24px) saturate(125%);backdrop-filter:blur(24px) saturate(125%);
+    box-shadow:0 32px 90px rgba(0,0,0,.52),0 2px 0 rgba(255,255,255,.045) inset,0 0 0 1px rgba(0,0,0,.25);
+    scrollbar-width:thin;scrollbar-color:rgba(255,220,160,.22) transparent;
+    animation:fadeIn 1.2s .48s ease backwards;
+  }
+  .panel::-webkit-scrollbar{width:5px}
+  .panel::-webkit-scrollbar-thumb{background:rgba(255,220,160,.2);border-radius:99px}
+  .panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:19px}
+  .panel-eyebrow{margin:1px 0 7px;font-size:9.5px;font-weight:600;letter-spacing:.26em;text-transform:uppercase;color:rgba(244,198,107,.78)}
+  .panel h2{margin:0;font-family:var(--serif);font-style:italic;font-weight:400;font-size:27px;line-height:1.08;color:var(--cream);letter-spacing:.002em}
+  .sound{
+    flex:none;display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px 0 10px;margin-top:1px;
+    border:1px solid rgba(255,220,160,.19);border-radius:999px;background:rgba(255,220,160,.055);
+    color:rgba(244,234,212,.84);font-size:9.5px;font-weight:600;letter-spacing:.13em;text-transform:uppercase;
+    cursor:pointer;white-space:nowrap;transition:background .25s,border-color .25s,color .25s,box-shadow .25s;
+  }
+  .sound svg{width:14px;height:14px;display:block;flex:none}
+  .sound:hover{border-color:rgba(255,220,160,.45);background:rgba(255,220,160,.115);color:#fff1d6}
+  .sound.on{background:linear-gradient(135deg,#ffe09b 0%,#f4bb62 100%);border-color:transparent;color:#2a1c09;box-shadow:0 0 26px rgba(255,193,90,.3)}
+  .sound.on .wave{animation:wave 1.1s ease-in-out infinite alternate}
+  .sound.on .wave2{animation-delay:.25s}
+  .section-label{margin:0 0 9px 2px;font-size:9.5px;font-weight:600;letter-spacing:.24em;text-transform:uppercase;color:rgba(218,210,187,.52)}
+  .presets{display:flex;flex-direction:column;gap:7px}
+  .preset{
+    width:100%;display:flex;align-items:center;gap:12px;padding:9px 12px 9px 11px;text-align:left;color:inherit;
+    border:1px solid rgba(255,236,200,.065);border-radius:13px;background:rgba(255,244,220,.028);cursor:pointer;
+    transition:background .25s,border-color .25s,box-shadow .25s;
+  }
+  .preset:hover{background:rgba(255,230,180,.064);border-color:rgba(255,220,160,.21)}
+  .preset.active{
+    background:linear-gradient(100deg,rgba(255,201,104,.18),rgba(255,201,104,.035));
+    border-color:rgba(255,214,140,.43);
+    box-shadow:0 7px 24px rgba(0,0,0,.17),inset 0 1px 0 rgba(255,244,210,.08);
+  }
+  .preset svg{width:24px;height:24px;flex:none;display:block;overflow:visible}
+  .preset:not(.active) svg{opacity:.72}
+  .preset-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .preset-name{display:block;font-family:var(--serif);font-size:18.5px;line-height:1.12;color:#f1e5c9;letter-spacing:.008em}
+  .preset-sub{display:block;font-size:10.5px;line-height:1.35;color:rgba(226,221,198,.53);letter-spacing:.018em}
+  .preset.active .preset-name{color:#fff3d2}
+  .preset.active .preset-sub{color:rgba(255,226,173,.74)}
+  .preset:focus-visible,.sound:focus-visible,.action:focus-visible,.fab:focus-visible,#peek:focus-visible{outline:2px solid #ffd98a;outline-offset:2px}
+
+  .rule{height:1px;margin:18px 0 16px;background:linear-gradient(90deg,rgba(255,224,170,.02),rgba(255,224,170,.16) 22%,rgba(255,224,170,.16) 78%,rgba(255,224,170,.02))}
+  .controls{display:flex;flex-direction:column;gap:14px}
+  .control-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px}
+  .control label{font-size:10px;font-weight:600;letter-spacing:.21em;text-transform:uppercase;color:rgba(242,231,207,.77);cursor:pointer}
+  .control output{font-family:var(--serif);font-style:italic;font-size:17.5px;line-height:1;color:var(--gold);min-width:42px;text-align:right;font-variant-numeric:tabular-nums}
+  .control-note{margin:6px 0 0;font-size:10.5px;line-height:1.35;color:rgba(224,219,197,.45);letter-spacing:.012em}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;display:block;width:100%;height:16px;margin:0;padding:0;background:transparent;cursor:pointer;--fill:50%;
+  }
+  input[type=range]::-webkit-slider-runnable-track{
+    height:3px;border-radius:99px;
+    background:linear-gradient(90deg,rgba(255,220,150,.96) 0%,rgba(244,184,90,.96) var(--fill),rgba(255,244,220,.135) var(--fill),rgba(255,244,220,.135) 100%);
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:14px;height:14px;margin-top:-5.5px;border:none;border-radius:50%;
+    background:radial-gradient(circle at 36% 30%,#fffdf4 0%,#ffe4a6 52%,#efb65a 100%);
+    box-shadow:0 0 0 3px rgba(255,214,140,.13),0 2px 11px rgba(255,180,80,.4);
+    transition:transform .2s ease,box-shadow .2s ease;
+  }
+  input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.12);box-shadow:0 0 0 5px rgba(255,214,140,.16),0 0 19px rgba(255,190,90,.6)}
+  input[type=range]:focus-visible{outline:none}
+  input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(8,18,18,.9),0 0 0 5px #ffd98a,0 0 20px rgba(255,190,90,.55)}
+  input[type=range]::-moz-range-track{height:3px;border-radius:99px;background:linear-gradient(90deg,rgba(255,220,150,.96) 0%,rgba(244,184,90,.96) var(--fill),rgba(255,244,220,.135) var(--fill),rgba(255,244,220,.135) 100%)}
+  input[type=range]::-moz-range-thumb{width:14px;height:14px;border:none;border-radius:50%;background:radial-gradient(circle at 36% 30%,#fffdf4 0%,#ffe4a6 52%,#efb65a 100%);box-shadow:0 0 0 3px rgba(255,214,140,.13),0 2px 11px rgba(255,180,80,.4)}
+
+  .actions{display:flex;gap:8px;margin-top:17px}
+  .action{
+    flex:1;height:38px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 8px;
+    border-radius:12px;border:1px solid rgba(255,228,180,.14);background:rgba(255,242,214,.035);
+    color:rgba(244,232,205,.87);font-size:9.5px;font-weight:600;letter-spacing:.135em;text-transform:uppercase;cursor:pointer;white-space:nowrap;
+    transition:background .25s,border-color .25s,color .25s,transform .15s;
+  }
+  .action svg{width:14px;height:14px;flex:none;display:block}
+  .action:hover{background:rgba(255,228,180,.085);border-color:rgba(255,228,180,.3);color:#fff3d7}
+  .action:active{transform:scale(.975)}
+  .action.primary{background:linear-gradient(135deg,rgba(255,214,138,.19),rgba(255,184,92,.085));border-color:rgba(255,214,140,.37);color:#ffe8b9}
+  .action.primary:hover{background:linear-gradient(135deg,rgba(255,214,138,.28),rgba(255,184,92,.13));border-color:rgba(255,214,140,.56)}
+  .panel-hint{margin:13px 0 0;text-align:center;font-size:10px;line-height:1.6;letter-spacing:.035em;color:rgba(226,220,198,.42)}
+  .panel-hint b{font-weight:500;color:rgba(255,222,158,.63)}
+
+  /* ─────────────────────────  quiet chrome  ───────────────────────── */
+  .paused-badge{
+    position:fixed;z-index:4;top:29px;left:50%;transform:translate(-50%,-7px);opacity:0;pointer-events:none;
+    padding:8px 16px 9px;border-radius:999px;border:1px solid rgba(255,224,170,.17);background:rgba(8,17,17,.55);
+    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+    font-family:var(--serif);font-style:italic;font-size:15px;letter-spacing:.02em;color:rgba(255,238,204,.86);
+    transition:opacity .4s ease,transform .4s ease;
+  }
+  body.paused .paused-badge{opacity:1;transform:translate(-50%,0)}
+  .peek{
+    position:fixed;z-index:7;right:24px;bottom:24px;padding:9px 15px;border-radius:999px;cursor:pointer;
+    border:1px solid rgba(255,224,170,.16);background:rgba(8,17,17,.55);color:rgba(255,236,198,.86);
+    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+    font-size:9.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;
+    opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .45s ease,transform .45s ease,background .25s;
+  }
+  .peek:hover{background:rgba(24,38,34,.75)}
+  body.ui-hidden .peek{opacity:.6;transform:none;pointer-events:auto}
+  body.ui-hidden .peek:hover{opacity:1}
+  .fab{
+    display:none;position:fixed;z-index:8;top:20px;right:18px;width:46px;height:46px;padding:0;border-radius:50%;
+    place-items:center;cursor:pointer;color:#ffe9bd;border:1px solid rgba(255,224,170,.25);
+    background:rgba(10,21,20,.68);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+    box-shadow:0 8px 28px rgba(0,0,0,.35);transition:background .25s,border-color .25s,color .25s;
+  }
+  .fab svg{width:19px;height:19px;display:block;transition:transform .35s ease}
+  .fab:hover{background:rgba(27,44,38,.8);border-color:rgba(255,224,170,.46)}
+  body.panel-open .fab{color:#2a1c09;background:linear-gradient(135deg,#ffe09b,#f4bb62);border-color:transparent}
+
+  @keyframes rise{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes wave{from{opacity:.35}to{opacity:1}}
+
+  @media (min-width:1360px){ .hints{display:flex;left:calc(50% + 35px)} }
+  @media (max-height:820px) and (min-width:961px){
+    .panel{top:16px;max-height:calc(100vh - 32px);padding:21px 23px 17px}
+    .panel-head{margin-bottom:15px}
+    .preset{padding-top:7px;padding-bottom:7px}
+    .controls{gap:11px}
+    .rule{margin:14px 0 13px}
+    .panel h2{font-size:25px}
+  }
+  @media (max-width:960px){
+    .hud{left:22px;top:24px;max-width:calc(100vw - 92px)}
+    .kicker{font-size:8.5px;letter-spacing:.24em;gap:10px;white-space:normal;line-height:1.6}
+    .kicker::before{width:22px}
+    .brand{font-size:clamp(60px,17vw,86px);margin-top:11px}
+    .tagline{font-size:16.5px;margin-top:7px;line-height:1.35}
+    .readout{margin-top:22px;gap:12px;margin-left:2px}
+    .figure{font-size:50px}
+    .readout-meta{padding-left:12px;gap:5px}
+    .readout-state{font-size:18px}
+    .wheel-wrap,.hints,.paused-badge{display:none}
+    .fab{display:grid}
+    .panel{
+      top:auto;left:12px;right:12px;bottom:12px;width:auto;max-height:min(70vh,620px);
+      padding:22px 20px 17px;border-radius:24px;opacity:0;pointer-events:none;
+      transform:translateY(calc(100% + 28px));
+      transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .35s ease;
+      animation:none;
+    }
+    body.panel-open .panel{transform:translateY(0);opacity:1;pointer-events:auto}
+    .peek{right:16px;bottom:18px}
+  }
+  @media (max-width:420px){
+    .brand{font-size:68px}
+    .tagline{font-size:15.5px}
+    .panel h2{font-size:24px}
+  }
+  /* A phone turned sideways: the box becomes a side drawer beside the golden dial. */
+  @media (max-width:960px) and (max-height:520px){
+    .panel{
+      top:10px;right:72px;bottom:10px;left:auto;width:min(340px,60vw);max-height:none;
+      padding:19px 20px 16px;transform:translateX(calc(100% + 100px));
+    }
+    body.panel-open .panel{transform:translateX(0)}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .hud,.wheel-wrap,.panel{animation:none}
+    .sound.on .wave{animation:none}
+    #sky{cursor:default}
+  }
+</style>
+</head>
+<body>
+<canvas id="sky" aria-label="A night clearing filled with glowing fireflies. Move to stir them, click to send a pulse of light through them."></canvas>
+
+<header class="hud ui">
+  <p class="kicker">A field study in spontaneous order</p>
+  <h1 class="brand">Lumen</h1>
+  <p class="tagline">No conductor. No leader. Only company.</p>
+  <div class="readout" aria-live="off">
+    <div class="figure"><span id="syncNum">00</span><span class="pct">%</span></div>
+    <div class="readout-meta">
+      <span class="readout-label">In harmony</span>
+      <span class="readout-state" id="syncState">scattered</span>
+    </div>
+  </div>
+</header>
+
+<div class="wheel-wrap ui" aria-hidden="true">
+  <canvas id="wheel" width="118" height="118"></canvas>
+  <div class="wheel-copy">
+    <p class="wheel-title">Phase wheel</p>
+    <p class="wheel-desc">Every point is one lantern's place in its cycle of light.</p>
+  </div>
+</div>
+
+<div class="paused-badge ui" aria-hidden="true">time is holding its breath</div>
+
+<aside class="panel ui" id="panel" aria-label="Conductor's panel">
+  <header class="panel-head">
+    <div>
+      <p class="panel-eyebrow">The conductor's box</p>
+      <h2>Shape the evening</h2>
+    </div>
+    <button class="sound" id="soundBtn" type="button" aria-pressed="false" title="Hear the chorus (M)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 10v4h3.2l4.3 3.6V6.4L7.2 10H4z" fill="currentColor" stroke="none"/>
+        <path class="wave wave1" d="M15 9.3c.9.7 1.4 1.6 1.4 2.7s-.5 2-1.4 2.7"/>
+        <path class="wave wave2" d="M18 6.6c1.6 1.4 2.5 3.2 2.5 5.4s-.9 4-2.5 5.4"/>
+      </svg>
+      <span id="soundLabel">Sound off</span>
+    </button>
+  </header>
+
+  <p class="section-label">Atmospheres</p>
+  <div class="presets" role="group" aria-label="Choose an atmosphere">
+    <button class="preset" type="button" data-preset="dusk" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="5" cy="7" r="2.2" fill="#ff9e5c"/><circle cx="15.2" cy="4.6" r="1.4" fill="#ffe08c" opacity=".8"/>
+        <circle cx="18.8" cy="12.3" r="2.3" fill="#ffd27a"/><circle cx="8.1" cy="16.3" r="1.6" fill="#c2ef7c" opacity=".85"/>
+        <circle cx="14.4" cy="19.1" r="1.2" fill="#7cebd1" opacity=".8"/>
+      </svg>
+      <span class="preset-copy"><span class="preset-name">Dusk</span><span class="preset-sub">Each keeps its own time</span></span>
+    </button>
+    <button class="preset" type="button" data-preset="archipelago" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="5.3" cy="6.6" r="2.1" fill="#ffae63"/><circle cx="8.6" cy="5.2" r="1.25" fill="#ffd27a"/><circle cx="8.4" cy="8.2" r=".95" fill="#ffe6a3" opacity=".8"/>
+        <circle cx="17.7" cy="8.9" r="2.2" fill="#c7ef7c"/><circle cx="15" cy="11" r="1.15" fill="#a4e9a0" opacity=".85"/><circle cx="19.1" cy="12" r=".9" fill="#e5f6a5" opacity=".75"/>
+        <circle cx="11.9" cy="18.2" r="2.05" fill="#72e8d4"/><circle cx="9.2" cy="16.9" r="1.05" fill="#9bf0dc" opacity=".85"/><circle cx="14.3" cy="19.3" r=".9" fill="#c6fbee" opacity=".75"/>
+      </svg>
+      <span class="preset-copy"><span class="preset-name">Archipelago</span><span class="preset-sub">Islands of rhythm, drifting together</span></span>
+    </button>
+    <button class="preset active" type="button" data-preset="chorus" aria-pressed="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="11" r="2.7" fill="#ffe29a"/><circle cx="7.3" cy="8.2" r="1.45" fill="#ffc06b"/><circle cx="16.7" cy="8.2" r="1.45" fill="#ffd98a"/>
+        <circle cx="7.6" cy="14.7" r="1.25" fill="#c7ef7c"/><circle cx="16.4" cy="14.7" r="1.25" fill="#8dedd4"/><circle cx="12" cy="17.2" r="1.15" fill="#fff0c0" opacity=".9"/>
+      </svg>
+      <span class="preset-copy"><span class="preset-name">Chorus</span><span class="preset-sub">Many bodies, one pulse</span></span>
+    </button>
+  </div>
+
+  <div class="rule"></div>
+
+  <div class="controls">
+    <div class="control">
+      <div class="control-head"><label for="coupling">Coupling</label><output id="couplingOut" for="coupling">2.4</output></div>
+      <input id="coupling" type="range" min="0" max="10" step="0.1" value="2.4" aria-describedby="couplingNote">
+      <p class="control-note" id="couplingNote">how strongly neighbours sway one another</p>
+    </div>
+    <div class="control">
+      <div class="control-head"><label for="discord">Discord</label><output id="discordOut" for="discord">12%</output></div>
+      <input id="discord" type="range" min="0" max="0.3" step="0.005" value="0.12" aria-describedby="discordNote">
+      <p class="control-note" id="discordNote">how far their natural tempos drift apart</p>
+    </div>
+    <div class="control">
+      <div class="control-head"><label for="reach">Reach</label><output id="reachOut" for="reach">100%</output></div>
+      <input id="reach" type="range" min="0" max="1" step="0.01" value="1" aria-describedby="reachNote">
+      <p class="control-note" id="reachNote">from local whispers to a field-wide chorus</p>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="action primary" id="rekindleBtn" type="button" title="Shuffle every firefly's phase (R)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3.2l1.45 4.3 4.3 1.45-4.3 1.45L12 14.7l-1.45-4.3-4.3-1.45 4.3-1.45L12 3.2z" fill="currentColor" stroke="none"/>
+        <path d="M18.6 14.2l.8 2.15 2.15.8-2.15.8-.8 2.15-.8-2.15-2.15-.8 2.15-.8.8-2.15z" fill="currentColor" stroke="none"/>
+        <circle cx="5.3" cy="17.1" r="1.05" fill="currentColor" stroke="none" opacity=".8"/>
+      </svg>
+      <span>Rekindle</span>
+    </button>
+    <button class="action" id="postcardBtn" type="button" title="Save a clean painting of this moment as a PNG">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 8.6A1.6 1.6 0 0 1 5.6 7h2.1l1.25-1.8h6.1L16.3 7h2.1A1.6 1.6 0 0 1 20 8.6v9.2a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 17.8V8.6z"/>
+        <circle cx="12" cy="13" r="3.35"/>
+      </svg>
+      <span id="postcardLabel" aria-live="polite">Postcard</span>
+    </button>
+  </div>
+  <p class="panel-hint">Move to stir the air · click to send a pulse<br><b>Space</b> pause · <b>R</b> rekindle · <b>H</b> hide · <b>M</b> sound</p>
+</aside>
+
+<button class="fab ui" id="fab" type="button" aria-label="Open the conductor's panel" aria-controls="panel" aria-expanded="false">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+    <path d="M4 7h10M18 7h2M4 12h2M10 12h10M4 17h7M15 17h5"/>
+    <circle cx="16" cy="7" r="2" fill="currentColor" stroke="none"/><circle cx="8" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="13" cy="17" r="2" fill="currentColor" stroke="none"/>
+  </svg>
+</button>
+
+<button class="peek" id="peek" type="button">H · bring back the interface</button>
+
+<div class="hints ui" aria-hidden="true">
+  <span>Move to stir</span><i class="dot"></i><span>Click to send a pulse</span><i class="dot"></i><span><kbd>Space</kbd>pause</span><i class="dot"></i><span><kbd>H</kbd>hide the interface</span>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ═══════════════════════════════════════════════════════════════════════
+     LUMEN — a chorus of fireflies
+     -----------------------------------------------------------------------
+     Each firefly is a phase oscillator with its own slightly different natural
+     tempo. It is nudged toward the average phase of its neighbours (and, when
+     "Reach" is high, faintly toward the whole field). This is the Kuramoto
+     model, a textbook example of self-organisation: nobody conducts, yet a
+     chorus appears. Move the cursor to stir the air; click to send a wave of
+     phase-reset light through the clearing. With sound on, each flash plucks a
+     note from a D-major pentatonic scale according to where it happens.
+     Single file, no dependencies, no network. All art is procedural.
+     ═══════════════════════════════════════════════════════════════════════ */
+
+  const TAU = Math.PI * 2;
+  const clamp = (v, lo, hi) => v < lo ? lo : v > hi ? hi : v;
+  const $ = id => document.getElementById(id);
+
+  // Deterministic PRNG for the initial colony (reproducible canvas art).
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  /* ─────────────────────────────  elements  ───────────────────────────── */
+  const canvas = $('sky');
+  const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
+  const bgCanvas = document.createElement('canvas');
+  const wheel = $('wheel');
+  const wctx = wheel.getContext('2d');
+  const syncNumEl = $('syncNum'), syncStateEl = $('syncState');
+  const rCoupling = $('coupling'), rDiscord = $('discord'), rReach = $('reach');
+  const oCoupling = $('couplingOut'), oDiscord = $('discordOut'), oReach = $('reachOut');
+  const soundBtn = $('soundBtn'), soundLabel = $('soundLabel');
+  const fab = $('fab'), peek = $('peek');
+  const mobileQuery = window.matchMedia('(max-width: 960px)');
+
+  /* ─────────────────────────────  palette  ───────────────────────────── */
+  // Slow tempos glow ember-orange; quick tempos lean toward mint. Hue is a
+  // quiet echo of each insect's natural frequency.
+  const COLORS = [
+    { rgb: [255, 142, 70],  css: '255,142,70',  name: 'ember'  },
+    { rgb: [255, 181, 82],  css: '255,181,82',  name: 'honey'  },
+    { rgb: [255, 219, 128], css: '255,219,128', name: 'gold'   },
+    { rgb: [199, 239, 112], css: '199,239,112', name: 'citron' },
+    { rgb: [100, 234, 202], css: '100,234,202', name: 'aqua'   }
+  ];
+
+  function createGlowSprite(rgb) {
+    const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d'), h = S / 2;
+    const [r, gr, b] = rgb;
+    const mix = (v, t) => Math.round(v + (255 - v) * t);
+    const grad = g.createRadialGradient(h, h, 0, h, h, h);
+    grad.addColorStop(0.00, 'rgba(255,254,244,1)');
+    grad.addColorStop(0.050, `rgba(${mix(r, .66)},${mix(gr, .66)},${mix(b, .58)},.99)`);
+    grad.addColorStop(0.13, `rgba(${mix(r, .17)},${mix(gr, .17)},${mix(b, .12)},.74)`);
+    grad.addColorStop(0.26, `rgba(${r},${gr},${b},.32)`);
+    grad.addColorStop(0.47, `rgba(${r},${gr},${b},.105)`);
+    grad.addColorStop(0.72, `rgba(${r},${gr},${b},.026)`);
+    grad.addColorStop(1.00, `rgba(${r},${gr},${b},0)`);
+    g.fillStyle = grad; g.fillRect(0, 0, S, S);
+    return c;
+  }
+  const SPRITES = COLORS.map(c => createGlowSprite(c.rgb));
+
+  // A second, much tighter sprite: the resting lantern. Drawing only this tiny
+  // core when a firefly is dark keeps the field crisp and ink-deep between
+  // flashes, instead of letting a thousand soft halos fog the night.
+  function createCoreSprite(rgb) {
+    const S = 64, c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d'), h = S / 2;
+    const [r, gr, b] = rgb;
+    const mix = (v, t) => Math.round(v + (255 - v) * t);
+    const grad = g.createRadialGradient(h, h, 0, h, h, h);
+    grad.addColorStop(0.00, 'rgba(255,251,236,1)');
+    grad.addColorStop(0.11, `rgba(${mix(r, .55)},${mix(gr, .55)},${mix(b, .42)},.99)`);
+    grad.addColorStop(0.25, `rgba(${r},${gr},${b},.78)`);
+    grad.addColorStop(0.44, `rgba(${r},${gr},${b},.27)`);
+    grad.addColorStop(0.70, `rgba(${r},${gr},${b},.055)`);
+    grad.addColorStop(1.00, `rgba(${r},${gr},${b},0)`);
+    g.fillStyle = grad; g.fillRect(0, 0, S, S);
+    return c;
+  }
+  const CORES = COLORS.map(c => createCoreSprite(c.rgb));
+
+  // Quantised ink colours for the little phase wheel (avoids building a
+  // thousand CSS colour strings on every animation frame).
+  const WHEEL_LEVELS = 6;
+  const WHEEL_INK = COLORS.map(c => Array.from({ length: WHEEL_LEVELS }, (_, k) => {
+    const b = k / (WHEEL_LEVELS - 1);
+    return `rgba(${c.rgb.map(v => Math.round(v + (255 - v) * b * 0.55)).join(',')},${(0.46 + 0.54 * b).toFixed(3)})`;
+  }));
+  const WHEEL_GLOW = COLORS.map(c => Array.from({ length: WHEEL_LEVELS }, (_, k) => {
+    const b = k / (WHEEL_LEVELS - 1);
+    return `rgba(${c.css},${(0.26 * b).toFixed(3)})`;
+  }));
+
+  /* ─────────────────────────────  presets  ───────────────────────────── */
+  const PRESETS = {
+    dusk:        { key: 'dusk',        name: 'Dusk',        K: 0.6, D: 0.205, reach: 0.15 },
+    archipelago: { key: 'archipelago', name: 'Archipelago', K: 8.0, D: 0.18,  reach: 0.0  },
+    chorus:      { key: 'chorus',      name: 'Chorus',      K: 2.4, D: 0.12,  reach: 1.0  }
+  };
+  // `params` are what the interface asks for; `sim` eases toward them so that
+  // presets feel like weather changing rather than switches being thrown.
+  const params = { K: 2.4, D: 0.12, reach: 1.0 };
+  const sim = { K: 2.4, D: 0.12, reach: 1.0, r: 0, local: 0 };
+  let activePreset = 'chorus';
+
+  /* ─────────────────────────────  world  ───────────────────────────── */
+  const F0 = 1.0;                 // natural tempo of a perfectly average firefly, Hz
+  const OMEGA0 = TAU * F0;
+  const NEIGHBOUR_RADIUS = 0.135; // in screen-heights — about 120 px on a 900 px tall display
+  const VOICES = 9;
+  const NOTES = [293.66, 329.63, 369.99, 440.0, 493.88, 587.33, 659.25, 739.99, 880.0]; // D major pentatonic, D4…A5
+
+  let W = 0, H = 0, dpr = 1, aspect = 1;
+  let N = 0;
+  let hu, hv, ox, oy, vx, vy;   // homes (normalised), gentle offsets and velocities (world units)
+  let theta, zed, palette;       // phase, tempo character, colour index
+  let wf1, wf2, wp1, wp2, rj;    // wander harmonics & wheel jitter
+  let offsets, adj, deg;
+  let spriteBase = 52;
+  let simTime = 0;
+  let waves = [];
+  let paused = false, uiHidden = false;
+  let audioHits = new Float32Array(VOICES);
+
+  const O = { spring: 2.1, damp: 1.25, wander: 0.031, pointerR: 0.245, repel: 0.62, swirl: 0.27 };
+
+  function buildColony() {
+    N = Math.round(clamp((W * H) / 960, 480, 1500));
+    const rnd = mulberry32(20261219);
+    hu = new Float32Array(N); hv = new Float32Array(N);
+    ox = new Float32Array(N); oy = new Float32Array(N);
+    vx = new Float32Array(N); vy = new Float32Array(N);
+    theta = new Float32Array(N); zed = new Float32Array(N);
+    palette = new Uint8Array(N);
+    wf1 = new Float32Array(N); wf2 = new Float32Array(N);
+    wp1 = new Float32Array(N); wp2 = new Float32Array(N);
+    rj = new Float32Array(N);
+    const cx = Math.cos(0.6), cy = Math.sin(0.6);
+    for (let i = 0; i < N; i++) {
+      hu[i] = 0.024 + 0.952 * rnd();
+      hv[i] = 0.024 + 0.952 * rnd();
+      theta[i] = rnd() * TAU;
+      // Temperament: a slow diagonal gradient across the clearing plus a
+      // pinch of individual perversity. Range roughly [-1, 1].
+      zed[i] = 0.98 * ((hu[i] - 0.5) * cx + (hv[i] - 0.5) * cy) + (rnd() * 2 - 1) * 0.65;
+      wf1[i] = 0.28 + 0.55 * rnd(); wf2[i] = 0.37 + 0.52 * rnd();
+      wp1[i] = rnd() * TAU; wp2[i] = rnd() * TAU;
+      rj[i] = rnd() * 2 - 1;
+    }
+    for (let i = 0; i < N; i++) {
+      const z = zed[i];
+      palette[i] = z < -0.42 ? 0 : z < -0.16 ? 1 : z < 0.12 ? 2 : z < 0.44 ? 3 : 4;
+    }
+    buildGraph();
+    sim.r = 0; sim.local = 0; simTime = 0; waves = [];
+  }
+
+  // Symmetric neighbour lists from the home positions. Rebuilt on resize only.
+  function buildGraph() {
+    aspect = W / H;
+    const r2 = NEIGHBOUR_RADIUS * NEIGHBOUR_RADIUS;
+    deg = new Int32Array(N);
+    for (let i = 0; i < N; i++) {
+      const xi = hu[i] * aspect, yi = hv[i];
+      for (let j = i + 1; j < N; j++) {
+        const dx = xi - hu[j] * aspect, dy = yi - hv[j];
+        if (dx * dx + dy * dy <= r2) { deg[i]++; deg[j]++; }
+      }
+    }
+    offsets = new Int32Array(N + 1);
+    for (let i = 0; i < N; i++) offsets[i + 1] = offsets[i] + deg[i];
+    adj = new Int32Array(offsets[N]);
+    const cur = offsets.slice(0, N);
+    for (let i = 0; i < N; i++) {
+      const xi = hu[i] * aspect, yi = hv[i];
+      for (let j = i + 1; j < N; j++) {
+        const dx = xi - hu[j] * aspect, dy = yi - hv[j];
+        if (dx * dx + dy * dy <= r2) { adj[cur[i]++] = j; adj[cur[j]++] = i; }
+      }
+    }
+  }
+
+  /* ─────────────────────────────  night backdrop  ───────────────────────────── */
+  function softPool(b, cx, cy, r, rgb, alpha) {
+    const gr = b.createRadialGradient(cx, cy, 0, cx, cy, r);
+    gr.addColorStop(0, `rgba(${rgb},${alpha})`);
+    gr.addColorStop(0.5, `rgba(${rgb},${alpha * 0.42})`);
+    gr.addColorStop(1, `rgba(${rgb},0)`);
+    b.fillStyle = gr; b.fillRect(cx - r, cy - r, r * 2, r * 2);
+  }
+
+  function paintBackground() {
+    bgCanvas.width = Math.round(W * dpr); bgCanvas.height = Math.round(H * dpr);
+    const b = bgCanvas.getContext('2d');
+    b.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const base = b.createLinearGradient(W * 0.18, 0, W * 0.8, H);
+    base.addColorStop(0.00, '#04090f');
+    base.addColorStop(0.42, '#061113');
+    base.addColorStop(0.76, '#081411');
+    base.addColorStop(1.00, '#0d140c');
+    b.fillStyle = base; b.fillRect(0, 0, W, H);
+    b.globalCompositeOperation = 'lighter';
+    softPool(b, W * 0.76, H * 0.15, H * 0.86, '26,74,91', 0.34);     // cold moon haze
+    softPool(b, W * 0.46, H * 0.54, H * 0.78, '18,66,55', 0.17);     // green depth
+    softPool(b, W * 0.13, H * 0.94, H * 0.82, '92,72,28', 0.185);    // warm forest floor
+    softPool(b, W * 0.62, H * 0.98, H * 0.48, '36,80,63', 0.10);     // faint mist
+    b.globalCompositeOperation = 'source-over';
+    const vg = b.createRadialGradient(W * 0.5, H * 0.47, H * 0.26, W * 0.53, H * 0.5, Math.hypot(W, H) * 0.64);
+    vg.addColorStop(0, 'rgba(1,5,7,0)');
+    vg.addColorStop(0.7, 'rgba(1,5,7,.23)');
+    vg.addColorStop(1, 'rgba(1,4,6,.72)');
+    b.fillStyle = vg; b.fillRect(0, 0, W, H);
+  }
+
+  function resize() {
+    W = Math.max(1, canvas.clientWidth || window.innerWidth);
+    H = Math.max(1, canvas.clientHeight || window.innerHeight);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    aspect = W / H;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    paintBackground();
+    spriteBase = clamp(H * 0.060, 36, 64);
+    const ws = 118;
+    wheel.width = Math.round(ws * dpr); wheel.height = Math.round(ws * dpr);
+    if (N > 0) buildGraph();
+    // Start a fresh exposure of the backdrop.
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(bgCanvas, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  /* ─────────────────────────────  the ensemble  ───────────────────────────── */
+  // How brightly a firefly with phase th is glowing right now, 0…1.
+  // A quick rise in the last 6% of the cycle, a slightly quicker afterglow.
+  function lightAt(th) {
+    const p = th / TAU;
+    if (p < 0.5) { const q = p / 0.034; return Math.exp(-q * q); }
+    const q = (1 - p) / 0.062; return Math.exp(-q * q);
+  }
+
+  const pointer = { x: 0, y: 0, active: false, energy: 0 };
+
+  function sendPulse(x, y) {
+    if (waves.length >= 5) waves.shift();
+    waves.push({ x, y, r: 0, prev: 0, speed: 0.92, max: Math.hypot(aspect, 1), hit: new Uint8Array(N) });
+  }
+
+  function updateWaves(h) {
+    if (!waves.length) return;
+    for (let w = 0; w < waves.length; w++) {
+      const wave = waves[w];
+      wave.prev = wave.r;
+      wave.r = Math.min(wave.max, wave.r + wave.speed * h);
+      const r0 = wave.prev, r1 = wave.r, hit = wave.hit;
+      for (let i = 0; i < N; i++) {
+        if (hit[i]) continue;
+        const dx = hu[i] * aspect + ox[i] - wave.x, dy = hv[i] + oy[i] - wave.y;
+        const d = Math.sqrt(dx * dx + dy * dy);
+        if (d >= r0 && d < r1 && d <= wave.max) {
+          hit[i] = 1;
+          // Start the firefly near the very end of its dark phase: it will
+          // ignite within a few hundredths of a second, making a visible ring.
+          theta[i] = TAU * (1 - 0.004 - Math.random() * 0.03);
+          if (d > 1e-4) { const push = 0.085 * (1 - d / wave.max * 0.6); vx[i] += dx / d * push; vy[i] += dy / d * push; }
+        }
+      }
+    }
+    waves = waves.filter(w => w.r < w.max);
+  }
+
+  // Typed-array scratch space for one integration step.
+  let cosT = new Float32Array(0), sinT = new Float32Array(0);
+
+  function step(h) {
+    // ease parameters
+    const ease = 1 - Math.exp(-h * 6.5);
+    sim.K += (params.K - sim.K) * ease;
+    sim.D += (params.D - sim.D) * ease;
+    sim.reach += (params.reach - sim.reach) * ease;
+    simTime += h;
+
+    if (pointer.energy > 0.0001) pointer.energy *= Math.exp(-h / 1.35); else pointer.energy = 0;
+
+    /* — bodies: hover about home, stirred by cursor — */
+    for (let i = 0; i < N; i++) {
+      const wx = hu[i] * aspect + ox[i], wy = hv[i] + oy[i];
+      let ax = -O.spring * ox[i] - O.damp * vx[i]
+        + O.wander * (Math.sin(simTime * wf1[i] + wp1[i]) + 0.55 * Math.sin(simTime * wf2[i] * 1.61 + wp2[i] + 1.7));
+      let ay = -O.spring * oy[i] - O.damp * vy[i]
+        + O.wander * (Math.cos(simTime * wf2[i] + wp2[i]) + 0.55 * Math.sin(simTime * wf1[i] * 1.47 + wp1[i] + 0.6));
+      if (pointer.energy > 0.004) {
+        const dx = wx - pointer.x, dy = wy - pointer.y;
+        if (dx * dx + dy * dy < O.pointerR * O.pointerR) {
+          const d = Math.sqrt(dx * dx + dy * dy) + 1e-4;
+          const fall = (1 - d / O.pointerR) * pointer.energy;
+          const ux = dx / d, uy = dy / d;
+          ax += (O.repel * ux - O.swirl * uy) * fall;
+          ay += (O.repel * uy + O.swirl * ux) * fall;
+        }
+      }
+      const nvx = vx[i] + ax * h, nvy = vy[i] + ay * h;
+      vx[i] = nvx; vy[i] = nvy;
+      ox[i] += nvx * h; oy[i] += nvy * h;
+    }
+
+    /* — minds: Kuramoto coupling on a spatial neighbourhood + mean field — */
+    let Sx = 0, Sy = 0;
+    for (let i = 0; i < N; i++) {
+      const th = theta[i], c = Math.cos(th), s = Math.sin(th);
+      cosT[i] = c; sinT[i] = s; Sx += c; Sy += s;
+    }
+    const r = Math.sqrt(Sx * Sx + Sy * Sy) / N;
+    sim.r = r;
+    const kmix = sim.K;
+    const globalK = kmix * sim.reach / N;
+    const localK = kmix * (1 - sim.reach);
+    const D = sim.D;
+    const audioOn = choir.on;
+
+    let localSum = 0;
+    for (let i = 0; i < N; i++) {
+      const c = cosT[i], s = sinT[i];
+      let drive = globalK * (Sy * c - Sx * s);
+      const a = offsets[i], b = offsets[i + 1];
+      if (b > a) {
+        let lx = 0, ly = 0;
+        for (let k = a; k < b; k++) { const j = adj[k]; lx += cosT[j]; ly += sinT[j]; }
+        const inv = 1 / (b - a);
+        drive += localK * (ly * c - lx * s) * inv;
+        localSum += Math.sqrt(lx * lx + ly * ly) * inv;
+      }
+      let t = theta[i] + h * (OMEGA0 * (1 + D * zed[i]) + drive);
+      if (t >= TAU) {
+        t -= TAU;
+        if (audioOn) {
+          const v = Math.min(VOICES - 1, Math.floor(hu[i] * VOICES));
+          const strength = 0.62 + 0.38 * Math.random();
+          if (strength > audioHits[v]) audioHits[v] = strength;
+        }
+      } else if (t < 0) t += TAU;
+      theta[i] = t;
+    }
+    sim.local = localSum / N;
+    updateWaves(h);
+  }
+
+  /* ─────────────────────────────  drawing  ───────────────────────────── */
+  function render(dt, full = false) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    // Fade the previous exposure gently back toward the night. Time-based so
+    // trails feel the same at 60 Hz and 120 Hz.
+    const fade = full ? 1 : 1 - Math.exp(-dt * 8.2);
+    ctx.globalAlpha = fade;
+    ctx.drawImage(bgCanvas, 0, 0, W, H);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'lighter';
+
+    // Every lantern keeps a small ember of body-light; when its phase nears
+    // the flash point, a wide halo blooms around it.
+    const base = spriteBase;
+    for (let i = 0; i < N; i++) {
+      const p = theta[i] / TAU;
+      let b;
+      if (p < 0.5) { const q = p / 0.034; b = Math.exp(-q * q); }
+      else { const q = (1 - p) / 0.062; b = Math.exp(-q * q); }
+      const x = (hu[i] * aspect + ox[i]) * H, y = (hv[i] + oy[i]) * H;
+      if (x < -80 || y < -80 || x > W + 80 || y > H + 80) continue;
+      const col = palette[i];
+      const coreSize = base * (0.38 + 0.28 * b);
+      ctx.globalAlpha = 0.22 + 0.60 * b;
+      ctx.drawImage(CORES[col], x - coreSize * 0.5, y - coreSize * 0.5, coreSize, coreSize);
+      if (b > 0.02) {
+        const haloSize = base * (0.64 + 0.50 * b);
+        ctx.globalAlpha = Math.min(0.46, b * 0.46);
+        ctx.drawImage(SPRITES[col], x - haloSize * 0.5, y - haloSize * 0.5, haloSize, haloSize);
+      }
+    }
+
+    // Barely-there rings from clicks, echoing the wave through the swarm.
+    for (let k = 0; k < waves.length; k++) {
+      const wave = waves[k], prog = wave.r / wave.max;
+      const a = 0.16 * (1 - prog) * (1 - prog);
+      if (a < 0.002) continue;
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = `rgba(255,226,160,${a})`;
+      ctx.lineWidth = 1.2 + 1.6 * (1 - prog);
+      ctx.beginPath();
+      ctx.arc(wave.x * H, wave.y * H, wave.r * H, 0, TAU);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  let wheelVisible = true;
+  const WHEEL_SIZE = 118;
+  function renderWheel() {
+    if (!wheelVisible) return;
+    const s = WHEEL_SIZE, c = s / 2, R = 41;
+    wctx.setTransform(1, 0, 0, 1, 0, 0);
+    wctx.clearRect(0, 0, wheel.width, wheel.height);
+    wctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // faint guide rings
+    wctx.lineWidth = 1;
+    wctx.strokeStyle = 'rgba(255,230,180,.2)';
+    wctx.beginPath(); wctx.arc(c, c, R, 0, TAU); wctx.stroke();
+    wctx.strokeStyle = 'rgba(255,230,180,.085)';
+    wctx.beginPath(); wctx.arc(c, c, R - 8, 0, TAU); wctx.stroke();
+    // twelve hour-marks
+    for (let k = 0; k < 12; k++) {
+      const ang = k / 12 * TAU - Math.PI / 2, r0 = R + 8.5, r1 = R + (k === 0 ? 12.5 : 10.8);
+      wctx.strokeStyle = k === 0 ? 'rgba(255,218,150,.8)' : 'rgba(255,230,180,.32)';
+      wctx.lineWidth = k === 0 ? 1.5 : 1;
+      wctx.beginPath();
+      wctx.moveTo(c + Math.cos(ang) * r0, c + Math.sin(ang) * r0);
+      wctx.lineTo(c + Math.cos(ang) * r1, c + Math.sin(ang) * r1);
+      wctx.stroke();
+    }
+
+    // One small coloured fleck per lantern, fanned across a thin annulus so
+    // that even a thousand scattered phases remain individual specks rather
+    // than a solid white ring. As phases agree, the specks condense into a
+    // bright bead that travels around the wheel once per chorus cycle.
+    wctx.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < N; i++) {
+      const th = theta[i], b = lightAt(th);
+      const lv = b < 0.004 ? 0 : Math.min(WHEEL_LEVELS - 1, Math.round(b * (WHEEL_LEVELS - 1)));
+      const rr = R + rj[i] * 7.8;
+      const x = c + Math.sin(th) * rr, y = c - Math.cos(th) * rr;
+      const rad = 0.62 + 0.74 * (lv / (WHEEL_LEVELS - 1));
+      wctx.fillStyle = WHEEL_INK[palette[i]][lv];
+      wctx.beginPath(); wctx.arc(x, y, rad, 0, TAU); wctx.fill();
+    }
+    wctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < N; i++) {
+      const th = theta[i], b = lightAt(th);
+      const lv = Math.min(WHEEL_LEVELS - 1, Math.round(b * (WHEEL_LEVELS - 1)));
+      if (lv < 2) continue;
+      const rr = R + rj[i] * 7.8;
+      const x = c + Math.sin(th) * rr, y = c - Math.cos(th) * rr;
+      const rad = 2.2 + 2.4 * (lv / (WHEEL_LEVELS - 1));
+      wctx.fillStyle = WHEEL_GLOW[palette[i]][lv];
+      wctx.beginPath(); wctx.arc(x, y, rad, 0, TAU); wctx.fill();
+    }
+    wctx.globalCompositeOperation = 'source-over';
+  }
+
+  /* ─────────────────────────────  sound: the choir  ───────────────────────────── */
+  // Nine voices spread across the clearing, tuned to D major pentatonic.
+  // A leaky token bucket keeps scattered flickers a sparse rain of notes;
+  // as the insects fall into step, tokens accumulate and the notes bunch into
+  // soft rolled chords on every collective pulse. The music is emergent too.
+  const choir = {
+    ctx: null, on: false, master: null, dry: null, send: null, wet: null, convolver: null,
+    tokens: 7, cap: 16, cooldown: new Float32Array(VOICES), plucked: 0,
+
+    build() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) throw new Error('Web Audio is not supported here');
+      const ac = new AC({ latencyHint: 'playback' });
+      this.ctx = ac;
+      const master = ac.createGain(); master.gain.value = 0.0001; this.master = master;
+      const comp = ac.createDynamicsCompressor();
+      comp.threshold.value = -18; comp.knee.value = 22; comp.ratio.value = 3.2; comp.attack.value = 0.008; comp.release.value = 0.28;
+      master.connect(comp); comp.connect(ac.destination);
+
+      const dry = ac.createGain(); dry.gain.value = 0.9; dry.connect(master); this.dry = dry;
+
+      // Procedural hall: exponentially decaying, low-passed stereo noise.
+      const len = Math.floor(ac.sampleRate * 3.6);
+      const ir = ac.createBuffer(2, len, ac.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = ir.getChannelData(ch); let lp = 0;
+        for (let i = 0; i < len; i++) {
+          const n = Math.random() * 2 - 1;
+          lp += 0.3 * (n - lp);
+          data[i] = lp * Math.pow(1 - i / len, 2.5);
+        }
+      }
+      const conv = ac.createConvolver(); conv.buffer = ir; this.convolver = conv;
+      const wet = ac.createGain(); wet.gain.value = 0.62; this.wet = wet;
+      const send = ac.createGain(); send.gain.value = 0.9; this.send = send;
+      send.connect(conv); conv.connect(wet); wet.connect(master);
+      this.cooldown = new Float32Array(VOICES);
+      this.tokens = 9;
+    },
+
+    async enable() {
+      if (this.on) return true;
+      try {
+        if (!this.ctx) this.build();
+        if (this.ctx.state !== 'running') await this.ctx.resume();
+        const ac = this.ctx, now = ac.currentTime;
+        const g = this.master.gain;
+        g.cancelScheduledValues(now); g.setValueAtTime(Math.max(0.0001, g.value), now);
+        g.exponentialRampToValueAtTime(0.86, now + 0.7);
+        this.on = true;
+        this.tokens = Math.max(this.tokens, 9);
+        // A soft rising fig to confirm that sound is awake.
+        [0, 2, 4, 6, 8].forEach((v, k) => this.note(v, 0.48, now + 0.09 + k * 0.075));
+        return true;
+      } catch (err) {
+        console.warn('Lumen: sound unavailable —', err);
+        this.on = false; return false;
+      }
+    },
+
+    disable() {
+      this.on = false;
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime, g = this.master.gain;
+      g.cancelScheduledValues(now); g.setValueAtTime(Math.max(0.0001, g.value), now);
+      g.exponentialRampToValueAtTime(0.0001, now + 0.3);
+    },
+
+    // One warm glass pluck: a sine fundamental with a quick octave glint, sent
+    // both dry and through the hall, panned low-left → high-right.
+    note(v, vel, when) {
+      const ac = this.ctx;
+      if (!ac) return;
+      this.plucked++;
+      const f = NOTES[v];
+      let sink;
+      if (ac.createStereoPanner) { sink = ac.createStereoPanner(); sink.pan.value = -0.58 + 1.16 * (v / (VOICES - 1)); }
+      else sink = ac.createGain();
+      sink.connect(this.dry); sink.connect(this.send);
+
+      const o1 = ac.createOscillator(); o1.type = 'sine'; o1.frequency.setValueAtTime(f, when);
+      const g1 = ac.createGain();
+      const level = 0.105 * vel * (1.0 - v * 0.017);
+      g1.gain.setValueAtTime(0.00001, when);
+      g1.gain.linearRampToValueAtTime(level, when + 0.012);
+      g1.gain.exponentialRampToValueAtTime(0.00006, when + 2.35);
+      o1.connect(g1); g1.connect(sink);
+      o1.start(when); o1.stop(when + 2.4);
+
+      const o2 = ac.createOscillator(); o2.type = 'sine'; o2.frequency.setValueAtTime(f * 2.003, when);
+      const g2 = ac.createGain();
+      const glint = 0.024 * vel;
+      g2.gain.setValueAtTime(0.00001, when);
+      g2.gain.linearRampToValueAtTime(glint, when + 0.008);
+      g2.gain.exponentialRampToValueAtTime(0.00005, when + 0.85);
+      o2.connect(g2); g2.connect(sink);
+      o2.start(when); o2.stop(when + 0.9);
+    },
+
+    frame(dt, r, hits) {
+      if (!this.on || !this.ctx) return;
+      dt = Math.min(dt, 0.1);
+      // Scattered: sparse droplet notes. Synchronised: enough tokens for the
+      // whole nine-voice choir to roll a chord on every pulse.
+      const refill = 4.4 + 6.6 * clamp(r, 0, 1);
+      this.tokens = Math.min(this.cap, this.tokens + refill * dt);
+      let scheduled = 0;
+      const t0 = this.ctx.currentTime + 0.018;
+      for (let v = 0; v < VOICES; v++) {
+        this.cooldown[v] = Math.max(0, this.cooldown[v] - dt);
+        if (hits[v] > 0 && this.cooldown[v] <= 0 && this.tokens >= 1) {
+          this.tokens -= 1; this.cooldown[v] = 0.24;
+          this.note(v, hits[v], t0 + scheduled * 0.021);
+          scheduled++;
+        }
+      }
+    }
+  };
+
+  let soundBusy = false;
+  async function toggleSound() {
+    if (soundBusy) return;
+    soundBusy = true;
+    if (choir.on) choir.disable(); else await choir.enable();
+    refreshSoundUI();
+    soundBusy = false;
+  }
+  function refreshSoundUI() {
+    const on = choir.on;
+    soundBtn.classList.toggle('on', on);
+    soundBtn.setAttribute('aria-pressed', String(on));
+    soundBtn.title = on ? 'Silence the chorus (M)' : 'Hear the chorus (M)';
+    soundLabel.textContent = on ? 'Sound on' : 'Sound off';
+  }
+
+  /* ─────────────────────────────  interface logic  ───────────────────────────── */
+  function setFill(el) {
+    const min = parseFloat(el.min), max = parseFloat(el.max), v = parseFloat(el.value);
+    el.style.setProperty('--fill', (((v - min) / (max - min)) * 100).toFixed(2) + '%');
+  }
+  function formatDiscord(v) { return (v * 100).toFixed(1).replace(/\.0$/, '') + '%'; }
+  function refreshControls() {
+    rCoupling.value = params.K; rDiscord.value = params.D; rReach.value = params.reach;
+    oCoupling.textContent = params.K.toFixed(1);
+    oDiscord.textContent = formatDiscord(params.D);
+    oReach.textContent = Math.round(params.reach * 100) + '%';
+    setFill(rCoupling); setFill(rDiscord); setFill(rReach);
+  }
+  function updatePresetButtons() {
+    document.querySelectorAll('.preset').forEach(btn => {
+      const on = btn.dataset.preset === activePreset;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  function applyPreset(name) {
+    const p = PRESETS[name]; if (!p) return;
+    params.K = p.K; params.D = p.D; params.reach = p.reach;
+    activePreset = name;
+    // Each atmosphere is a fresh evening: reshuffle the phases so Dusk can be
+    // genuinely scattered, Archipelago can grow its islands from scratch, and
+    // Chorus can perform its fall into step again. Sliders never reset.
+    rekindle();
+    updatePresetButtons(); refreshControls();
+  }
+  function becameCustom() {
+    if (activePreset !== null) { activePreset = null; updatePresetButtons(); }
+  }
+  document.querySelectorAll('.preset').forEach(btn => {
+    btn.addEventListener('click', e => { applyPreset(btn.dataset.preset); if (e.detail > 0) btn.blur(); });
+  });
+  rCoupling.addEventListener('input', () => { params.K = parseFloat(rCoupling.value); oCoupling.textContent = params.K.toFixed(1); setFill(rCoupling); becameCustom(); });
+  rDiscord.addEventListener('input', () => { params.D = parseFloat(rDiscord.value); oDiscord.textContent = formatDiscord(params.D); setFill(rDiscord); becameCustom(); });
+  rReach.addEventListener('input', () => { params.reach = parseFloat(rReach.value); oReach.textContent = Math.round(params.reach * 100) + '%'; setFill(rReach); becameCustom(); });
+
+  function rekindle() {
+    for (let i = 0; i < N; i++) theta[i] = Math.random() * TAU;
+    waves = [];
+    if (paused) refreshFrozenFrame();
+  }
+  // While time is paused a resize or a rekindle still deserves a clean still.
+  function refreshFrozenFrame() {
+    render(0, true); renderWheel();
+    lastHud = 0; updateHud(performance.now());
+  }
+  function setPaused(v) { paused = !!v; document.body.classList.toggle('paused', paused); }
+  function toggleUI() {
+    uiHidden = !uiHidden;
+    document.body.classList.toggle('ui-hidden', uiHidden);
+    if (uiHidden) soundBtn.blur();
+  }
+  function setPanel(open) {
+    document.body.classList.toggle('panel-open', open);
+    fab.setAttribute('aria-expanded', String(open));
+    fab.setAttribute('aria-label', open ? 'Close the conductor\'s panel' : 'Open the conductor\'s panel');
+  }
+  fab.addEventListener('click', e => { setPanel(!document.body.classList.contains('panel-open')); if (e.detail > 0) fab.blur(); });
+  peek.addEventListener('click', () => { if (uiHidden) toggleUI(); });
+  $('rekindleBtn').addEventListener('click', e => { rekindle(); if (e.detail > 0) e.currentTarget.blur(); });
+  soundBtn.addEventListener('click', e => { const b = soundBtn; toggleSound(); if (e.detail > 0) b.blur(); });
+
+  // Postcard: a clean PNG of the canvas alone (no glass panel), with a small
+  // letterpress signature in the corner.
+  $('postcardBtn').addEventListener('click', e => {
+    const btn = e.currentTarget; if (e.detail > 0) btn.blur();
+    const label = $('postcardLabel');
+    if (label.textContent !== 'Postcard') return;       // already pressing one
+    label.textContent = 'Saving…';
+    const out = document.createElement('canvas'); out.width = canvas.width; out.height = canvas.height;
+    const c = out.getContext('2d'); c.drawImage(canvas, 0, 0);
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const pad = Math.round(clamp(H * 0.045, 24, 46));
+    const titleSize = Math.round(clamp(H * 0.042, 27, 44));
+    c.textBaseline = 'alphabetic';
+    c.shadowColor = 'rgba(0,0,0,.65)'; c.shadowBlur = 16;
+    c.fillStyle = 'rgba(255,243,214,.95)';
+    c.font = `italic ${titleSize}px "Palatino Linotype", Palatino, Georgia, serif`;
+    c.fillText('Lumen', pad, H - pad - titleSize * 0.42);
+    c.shadowBlur = 8;
+    c.fillStyle = 'rgba(255,222,160,.72)';
+    c.font = `600 ${Math.round(clamp(H * 0.0118, 9, 11))}px ui-sans-serif, "Segoe UI", system-ui, sans-serif`;
+    c.fillText(`A FIELD OF ${N} LANTERNS   ·   ${Math.round(clamp(sim.r, 0, 1) * 100)}% IN HARMONY`, pad + 2, H - pad * 0.62);
+    c.shadowColor = 'transparent'; c.shadowBlur = 0;
+    out.toBlob(blob => {
+      if (!blob) { label.textContent = 'Postcard'; return; }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+      a.href = url; a.download = `lumen-${stamp}.png`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      label.textContent = 'Saved';
+      setTimeout(() => { if (label.textContent === 'Saved') label.textContent = 'Postcard'; }, 1800);
+    }, 'image/png');
+  });
+
+  /* ─────────────────────────────  pointer & keys  ───────────────────────────── */
+  canvas.addEventListener('pointermove', e => {
+    const rect = canvas.getBoundingClientRect();
+    pointer.x = (e.clientX - rect.left) / rect.height;
+    pointer.y = (e.clientY - rect.top) / rect.height;
+    pointer.active = true; pointer.energy = 1;
+  });
+  canvas.addEventListener('pointerleave', () => { pointer.active = false; });
+  canvas.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.height, y = (e.clientY - rect.top) / rect.height;
+    pointer.x = x; pointer.y = y; pointer.active = true; pointer.energy = 1;
+    sendPulse(x, y);
+    if (mobileQuery.matches && document.body.classList.contains('panel-open')) setPanel(false);
+  });
+  window.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') pointer.active = false; });
+  window.addEventListener('blur', () => { pointer.active = false; });
+
+  window.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const ae = document.activeElement;
+    if (e.code === 'Space' || e.key === ' ') {
+      if (ae && ae.tagName === 'BUTTON') return;      // keyboard activation of a focused button
+      e.preventDefault();
+      if (!e.repeat) setPaused(!paused);
+      return;
+    }
+    if (e.repeat) return;
+    const k = e.key.toLowerCase();
+    if (k === 'r') rekindle();
+    else if (k === 'h') toggleUI();
+    else if (k === 'm') toggleSound();
+    else if (k === '1' || k === '2' || k === '3') applyPreset(['dusk', 'archipelago', 'chorus'][Number(k) - 1]);
+    else if (k === 'escape' && mobileQuery.matches) setPanel(false);
+  });
+
+  let resizeTimer = 0;
+  function scheduleResize() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      resize(); wheelVisible = !mobileQuery.matches;
+      if (paused) refreshFrozenFrame();
+    }, 80);
+  }
+  window.addEventListener('resize', scheduleResize);
+  // The canvas fills its viewport via CSS. Watching its real content box also
+  // catches mobile URL-bar shifts and any layout change that skips a resize event.
+  if (window.ResizeObserver) new ResizeObserver(scheduleResize).observe(canvas);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', scheduleResize);
+  if (mobileQuery.addEventListener) mobileQuery.addEventListener('change', () => { wheelVisible = !mobileQuery.matches; });
+
+  /* ─────────────────────────────  the long night  ───────────────────────────── */
+  const STEP = 1 / 90;
+  let lastTime = performance.now(), acc = 0, lastHud = 0, lastPct = -1, lastState = '', frameCount = 0;
+  function updateHud(now) {
+    if (now - lastHud < 90) return;
+    lastHud = now;
+    const v = clamp(sim.r, 0, 1), pct = Math.round(v * 100);
+    if (pct !== lastPct) { syncNumEl.textContent = String(pct).padStart(2, '0'); lastPct = pct; }
+    // Global agreement tells only half the story: in Archipelago the field
+    // breaks into many neighbourhoods that keep excellent local time with one
+    // another while disagreeing across the clearing.
+    const islands = sim.local >= 0.72 && sim.reach < 0.35;
+    const label = v >= 0.93 ? 'in unison'
+      : islands ? 'islands in step'
+      : v >= 0.75 ? 'almost one'
+      : v >= 0.45 ? 'gathering'
+      : v >= 0.18 ? 'stirring'
+      : 'scattered';
+    if (label !== lastState) { syncStateEl.textContent = label; lastState = label; }
+  }
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    let dt = (now - lastTime) / 1000; lastTime = now;
+    if (!(dt > 0)) dt = 0; if (dt > 0.1) dt = 0.1;
+    if (paused || document.hidden) return;
+
+    if (choir.on) audioHits.fill(0);
+    acc += Math.min(dt, 0.075);
+    let steps = 0;
+    while (acc >= STEP && steps < 5) { step(STEP); acc -= STEP; steps++; }
+    if (acc > STEP) acc = 0;
+    if (choir.on && steps > 0) choir.frame(dt, sim.r, audioHits);
+
+    render(dt);
+    // The wheel is a slow instrument; a 30 Hz refresh is plenty and leaves
+    // more frame time for the fireflies themselves.
+    frameCount++;
+    if ((frameCount & 1) === 0) renderWheel();
+    updateHud(now);
+  }
+
+  /* ─────────────────────────────  wake up  ───────────────────────────── */
+  resize();
+  cosT = new Float32Array(0); sinT = new Float32Array(0);
+  buildColony();
+  cosT = new Float32Array(N); sinT = new Float32Array(N);
+  wheelVisible = !mobileQuery.matches;
+  refreshControls(); updatePresetButtons(); refreshSoundUI();
+  // Let the evening settle a moment before the first exposure.
+  for (let i = 0; i < 20; i++) step(STEP);
+  requestAnimationFrame(frame);
+
+  // A small, documented handle for tinkerers and automated checks.
+  window.Lumen = {
+    get coherence() { return sim.r; },
+    get localCoherence() { return sim.local; },
+    get fireflies() { return N; },
+    get atmosphere() { return activePreset; },
+    get soundOn() { return choir.on; },
+    get notesPlucked() { return choir.plucked; },
+    get audioState() { return choir.ctx ? choir.ctx.state : 'closed'; },
+    get paused() { return paused; },
+    get averageLight() { let s = 0; for (let i = 0; i < N; i++) s += lightAt(theta[i]); return s / N; },
+    get averageTempo() { let s = 0; for (let i = 0; i < N; i++) s += F0 * (1 + sim.D * zed[i]); return s / N; },
+    get voiceNotes() { return NOTES.slice(); },
+    presets: PRESETS,
+    setPreset: applyPreset,
+    rekindle,
+    pulse: (x, y) => sendPulse(x, y)
+  };
+})();
+</script>
+</body>
+</html>
