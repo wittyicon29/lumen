@@ -1,0 +1,8 @@
+{
+  "name": "lumen-calm",
+  "private": true,
+  "scripts": {
+    "test": "node tests/static.test.js",
+    "serve": "python -m http.server 4173"
+  }
+}

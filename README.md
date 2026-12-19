@@ -76,6 +76,45 @@ Each firefly is a phase oscillator with phase θ and natural angular frequency �
 
 Everything lives in [`index.html`](index.html): CSS at the top, then the simulation, renderer, choir and interface logic in one commented script. Presets, palette, neighbour radius, hover forces and notes are named constants.
 
+## Calm and grounding
+
+Lumen opens in a simple Calm mode: a quiet visual field, optional breathing,
+and optional grounding. The breathing and grounding controls are intentionally
+small and can be stopped or closed immediately.
+
+- 4-second inhale / 6-second exhale practice with no breath holds.
+- 5-4-3-2-1 sensory grounding.
+- Plain safety and emergency guidance.
+- An "Open calm mode" control after closing Calm mode.
+
+This is a supportive visual tool, not medical care or a replacement for
+professional or emergency support. See [`ROADMAP.md`](ROADMAP.md) for the
+complete product, safety, privacy, accessibility, and implementation roadmap.
+
+## Local/offline use
+
+When served over HTTP(S), Lumen registers a service worker for the application
+shell and is installable as a PWA in browsers that support it. The Calm support
+person note is the only current opt-in localStorage value; use **Clear calm
+data** in Calm mode to remove it. Creative/session data remains user-controlled
+through export/import rather than automatic cloud sync.
+
+## GitHub Pages
+
+The repository includes [the Pages workflow](.github/workflows/pages.yml).
+After the changes are pushed to `main`:
+
+1. Open the repository on GitHub.
+2. Go to **Settings → Pages**.
+3. Set **Build and deployment → Source** to **GitHub Actions** if it is not
+   already selected.
+4. Push to `main` or run **Actions → Deploy Lumen to GitHub Pages → Run
+   workflow**.
+
+The published URL is normally
+`https://wittyicon29.github.io/lumen/`. GitHub displays the exact URL in the
+deployment job/environment.
+
 There is also a small read-only-plus-actions handle in the console:
 
 ```js

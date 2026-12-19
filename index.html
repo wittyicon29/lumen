@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#060d0f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23060d0f'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%23ffd98a'/%3E%3Ccircle cx='32' cy='32' r='23' fill='none' stroke='%23f4c66b' stroke-opacity='.45'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Lumen — a chorus of fireflies</title>
 <meta name="description" content="An interactive field of fireflies that slowly teach themselves to flash, and sing, in unison. No conductor. No leader. Only company.">
 <style>
@@ -18,6 +20,7 @@
   }
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;overflow:hidden;background:#060d0f;color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  [hidden]{display:none!important}
   body{position:relative;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
   button{font-family:inherit}
   #sky{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair;outline:none}
@@ -174,6 +177,80 @@
   input[type=range]::-moz-range-thumb{width:14px;height:14px;border:none;border-radius:50%;background:radial-gradient(circle at 36% 30%,#fffdf4 0%,#ffe4a6 52%,#efb65a 100%);box-shadow:0 0 0 3px rgba(255,214,140,.13),0 2px 11px rgba(255,180,80,.4)}
 
   .actions{display:flex;gap:8px;margin-top:17px}
+  .studio-launch{width:100%;margin-top:8px}
+  .studio{
+    position:fixed;z-index:12;left:50%;top:50%;width:min(520px,calc(100vw - 32px));max-height:min(720px,calc(100vh - 32px));
+    transform:translate(-50%,calc(-50% + 18px)) scale(.98);opacity:0;pointer-events:none;
+    overflow:auto;padding:22px;border-radius:24px;
+    background:linear-gradient(155deg,rgba(18,32,30,.96),rgba(7,16,16,.96));
+    border:1px solid rgba(255,224,170,.18);box-shadow:0 36px 110px rgba(0,0,0,.72);
+    -webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);
+    transition:opacity .25s ease,transform .25s ease;
+  }
+  body.studio-open .studio{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+  .studio-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}
+  .studio h2{margin:2px 0 4px;font:italic 32px/1 var(--serif);color:var(--cream)}
+  .studio-kicker{font-size:9px;letter-spacing:.24em;text-transform:uppercase;color:rgba(244,198,107,.78)}
+  .studio-close{border:1px solid rgba(255,224,170,.18);border-radius:50%;width:34px;height:34px;background:rgba(255,255,255,.04);color:var(--cream);cursor:pointer}
+  .studio-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .studio-card{padding:14px;border:1px solid rgba(255,224,170,.12);border-radius:16px;background:rgba(255,255,255,.025)}
+  .studio-card-wide{grid-column:1/-1}
+  .studio-card h3{margin:0 0 9px;font:italic 20px/1 var(--serif);color:var(--cream)}
+  .studio-card p{margin:7px 0 0;font-size:11px;line-height:1.45;color:rgba(226,220,198,.58)}
+  .studio-row{display:flex;gap:8px;flex-wrap:wrap}
+  .scene-slot{width:44px;height:36px}
+  .studio-select{width:100%;height:36px;border-radius:10px;border:1px solid rgba(255,224,170,.18);background:#111b1a;color:var(--cream);padding:0 10px}
+  .studio-toggle{display:flex!important;align-items:center;justify-content:flex-start!important;gap:9px;width:100%}
+  .studio-toggle input{accent-color:#f4c66b}
+  .calm-launch{width:100%;margin-top:8px;background:linear-gradient(135deg,rgba(117,208,178,.16),rgba(255,228,180,.055));border-color:rgba(173,232,206,.24)}
+  .calm-overlay{
+    position:fixed;z-index:20;inset:0;display:grid;place-items:center;padding:24px;
+    background:rgba(3,10,12,.82);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+    opacity:0;pointer-events:none;transition:opacity .45s ease;
+  }
+  body.calm-open .calm-overlay{opacity:1;pointer-events:auto}
+  body.calm-open .panel,body.calm-open .studio,body.calm-open .hud,body.calm-open .wheel-wrap,body.calm-open .hints,body.calm-open .fab{display:none!important}
+  .calm-modes,.calm-session-actions,.calm-summary,.calm-checkin,.calm-session-status,.calm-support{display:none!important}
+  .calm-reopen{position:fixed;z-index:21;right:18px;bottom:18px;display:none;padding:11px 15px;border-radius:999px;border:1px solid rgba(211,244,224,.22);background:rgba(10,23,23,.88);color:#fff2d8;cursor:pointer}
+  body:not(.calm-open) .calm-reopen{display:block}
+  .calm-card{width:min(560px,100%);max-height:calc(100vh - 48px);overflow:auto;text-align:center;padding:28px 28px 24px;border:1px solid rgba(211,244,224,.18);border-radius:28px;background:rgba(10,23,23,.91);box-shadow:0 35px 100px rgba(0,0,0,.6)}
+  .calm-eyebrow{font-size:9px;font-weight:600;letter-spacing:.28em;text-transform:uppercase;color:rgba(185,232,210,.72)}
+  .calm-card h2{font:italic 38px/1.02 var(--serif);margin:12px 0 8px;color:#fff2d8}
+  .calm-subtitle{max-width:410px;margin:0 auto;color:rgba(231,238,222,.66);font:italic 17px/1.45 var(--serif)}
+  .calm-modes{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin:15px auto 0}
+  .calm-modes .action,.calm-session-actions .action{flex:0 1 auto;min-width:92px;height:34px}
+  .calm-duration{height:34px;border-radius:10px;border:1px solid rgba(211,244,224,.18);background:#101b1b;color:#fff2d8;padding:0 8px}
+  .calm-session-actions{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin:8px 0 0}
+  .calm-summary{display:none;margin:10px auto;padding:10px;border-radius:14px;border:1px solid rgba(211,244,224,.15);max-width:430px;font-size:11px;line-height:1.45;color:rgba(231,238,222,.72)}
+  .calm-summary.visible{display:block}
+  .calm-checkin{margin:18px auto 0;padding:12px;border:1px solid rgba(211,244,224,.12);border-radius:16px;background:rgba(255,255,255,.022)}
+  .calm-checkin p{margin:0 0 9px;font-size:11px;color:rgba(231,238,222,.64)}
+  .calm-checkin-options{display:flex;justify-content:center;gap:7px;flex-wrap:wrap}
+  .calm-checkin-options .action{flex:0 1 auto;min-width:92px;height:34px}
+  .calm-recommendation{min-height:34px;margin:9px auto 0;max-width:430px;font-size:11px;line-height:1.45;color:rgba(255,230,180,.72)}
+  .calm-session-status{margin:10px 0 0;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:rgba(185,232,210,.52)}
+  .breath-orb{width:138px;height:138px;margin:24px auto 18px;border-radius:50%;border:1px solid rgba(218,255,235,.32);background:radial-gradient(circle at 38% 32%,rgba(255,255,238,.38),rgba(151,224,195,.18) 48%,rgba(71,158,140,.08) 70%);box-shadow:0 0 55px rgba(133,224,190,.16);transition:transform 6s linear}
+  body.calm-open .breath-orb.inhale{transform:scale(1.28);transition-duration:4s}
+  body.calm-open .breath-orb.exhale{transform:scale(.82);transition-duration:6s}
+  .breath-phase{min-height:30px;font:italic 24px/1 var(--serif);color:#fff0cd}
+  .breath-detail{min-height:38px;max-width:410px;margin:8px auto 16px;font-size:12px;line-height:1.55;color:rgba(225,232,213,.58)}
+  .grounding{display:none;padding:14px;border:1px solid rgba(255,224,170,.12);border-radius:18px;background:rgba(255,255,255,.025);margin:17px 0}
+  .grounding.visible{display:block}
+  .grounding-count{font:italic 22px/1 var(--serif);color:#ffd98a}
+  .grounding-text{margin:7px 0 13px;font-size:13px;color:rgba(238,236,218,.78)}
+  .calm-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+  .calm-actions .action{flex:0 1 auto;min-width:120px}
+  .calm-safety{margin:17px auto 0;max-width:440px;font-size:10px;line-height:1.5;color:rgba(225,219,196,.48)}
+  .calm-safety strong{color:rgba(255,222,158,.72);font-weight:600}
+  .calm-support{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;text-align:left}
+  .calm-support-card{padding:10px;border:1px solid rgba(211,244,224,.12);border-radius:14px;background:rgba(255,255,255,.022)}
+  .calm-support-card h3{margin:0 0 5px;font:italic 17px/1 var(--serif);color:#fff2d8}
+  .calm-support-card p,.calm-support-card label{margin:0;font-size:10px;line-height:1.45;color:rgba(225,232,213,.58)}
+  .calm-support-card input{width:100%;height:32px;margin-top:7px;border-radius:8px;border:1px solid rgba(211,244,224,.18);background:#101b1b;color:#fff2d8;padding:0 8px}
+  .calm-support-card a{color:#ffd98a;text-decoration-thickness:1px;text-underline-offset:3px}
+  .calm-support-card .action{width:100%;height:32px;margin-top:7px}
+  @media (max-width:560px){.calm-support{grid-template-columns:1fr}}
+  @media (max-width:560px){.studio-grid{grid-template-columns:1fr}.studio-card-wide{grid-column:auto}}
   .action{
     flex:1;height:38px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 8px;
     border-radius:12px;border:1px solid rgba(255,228,180,.14);background:rgba(255,242,214,.035);
@@ -269,6 +346,8 @@
     .hud,.wheel-wrap,.panel{animation:none}
     .sound.on .wave{animation:none}
     #sky{cursor:default}
+    .breath-orb{transition:none!important}
+    body.calm-open .breath-orb.inhale,body.calm-open .breath-orb.exhale{transform:scale(1)}
   }
 </style>
 </head>
@@ -378,8 +457,117 @@
       <span id="postcardLabel" aria-live="polite">Postcard</span>
     </button>
   </div>
+  <button class="action calm-launch" id="calmLaunch" type="button">Calm &amp; grounding</button>
+  <button class="action studio-launch" id="studioLaunch" type="button">Creative studio</button>
   <p class="panel-hint">Move to stir the air · click to send a pulse<br><b>Space</b> pause · <b>R</b> rekindle · <b>H</b> hide · <b>M</b> sound</p>
 </aside>
+
+<section class="calm-overlay" id="calmOverlay" role="dialog" aria-modal="true" aria-labelledby="calmTitle" aria-hidden="true" hidden>
+  <div class="calm-card">
+    <span class="calm-eyebrow">A pause, not a diagnosis</span>
+    <h2 id="calmTitle">Stay here for a moment</h2>
+    <p class="calm-subtitle">Nothing is being asked of you. Notice the room, and breathe only as comfortably as feels possible.</p>
+    <div class="calm-modes" role="group" aria-label="Calm session mode">
+      <button class="action" type="button" data-calm-mode="quick">Quick settle</button>
+      <button class="action" type="button" data-calm-mode="breathing">Breathing</button>
+      <button class="action" type="button" data-calm-mode="grounding">Grounding</button>
+      <button class="action" type="button" data-calm-mode="watch">Just watch</button>
+      <select class="calm-duration" id="calmDuration" aria-label="Session duration">
+        <option value="0">Open-ended</option>
+        <option value="180">3 minutes</option>
+        <option value="300">5 minutes</option>
+      </select>
+    </div>
+    <div class="calm-session-actions">
+      <button class="action" id="calmPause" type="button">Pause session</button>
+      <button class="action" id="calmRestart" type="button">Restart</button>
+      <button class="action" id="calmEnd" type="button">End &amp; summary</button>
+    </div>
+    <div class="calm-summary" id="calmSummary" aria-live="polite"></div>
+    <div class="calm-checkin" id="calmCheckin">
+      <p>How intense does this feel right now? This is optional.</p>
+      <div class="calm-checkin-options" role="group" aria-label="Current intensity">
+        <button class="action" type="button" data-intensity="manageable">Manageable</button>
+        <button class="action" type="button" data-intensity="strong">Strong</button>
+        <button class="action" type="button" data-intensity="overwhelming">Overwhelming</button>
+      </div>
+      <div class="calm-recommendation" id="calmRecommendation" aria-live="polite"></div>
+    </div>
+    <div class="calm-session-status" id="calmSessionStatus">Session timer: 00:00</div>
+    <div class="breath-orb" id="breathOrb" aria-hidden="true"></div>
+    <div class="breath-phase" id="breathPhase" aria-live="polite">Ready</div>
+    <p class="breath-detail" id="breathDetail">Breathe in gently for 4 seconds, then out for 6. Skip or shorten it if uncomfortable. No breath holds.</p>
+    <div class="grounding" id="grounding">
+      <div class="grounding-count" id="groundingCount">5 things you can see</div>
+      <div class="grounding-text" id="groundingText">Look slowly around you. Silently name five visible things.</div>
+      <button class="action" id="groundingNext" type="button">Next</button>
+    </div>
+    <div class="calm-actions">
+      <button class="action primary" id="breathStart" type="button">Begin breathing</button>
+      <button class="action" id="groundingStart" type="button">5–4–3–2–1 grounding</button>
+      <button class="action" id="calmClose" type="button">Close</button>
+    </div>
+    <div class="calm-support">
+      <div class="calm-support-card">
+        <h3>Support person</h3>
+        <label for="trustedPerson">Name or short note, saved only on this device</label>
+        <input id="trustedPerson" type="text" maxlength="80" placeholder="Someone I trust">
+        <button class="action" id="saveTrustedPerson" type="button">Save locally</button>
+      </div>
+      <div class="calm-support-card">
+        <h3>Get help</h3>
+        <p>For immediate danger, contact local emergency services. For crisis options by country, use <a href="https://findahelpline.com/" target="_blank" rel="noopener noreferrer">Find A Helpline</a>.</p>
+        <button class="action" id="clearCalmData" type="button">Clear calm data</button>
+      </div>
+    </div>
+    <p class="calm-safety"><strong>This tool is not medical care.</strong> If symptoms are severe or unusual, getting worse, or you may be in immediate danger, contact local emergency services or a trusted person. Chest pain, fainting, significant trouble breathing, or concern that something serious is happening needs urgent help.</p>
+  </div>
+</section>
+
+<button class="calm-reopen" id="calmReopen" type="button">Open calm mode</button>
+
+<section class="studio ui" id="studio" role="dialog" aria-modal="true" aria-labelledby="studioTitle">
+  <header class="studio-head">
+    <div><span class="studio-kicker">Lumen creative lab</span><h2 id="studioTitle">Make an evening</h2></div>
+    <button class="studio-close" id="studioClose" type="button" aria-label="Close creative studio">×</button>
+  </header>
+  <div class="studio-grid">
+    <div class="studio-card studio-card-wide">
+      <h3>Scenes</h3>
+      <div class="studio-row">
+        <button class="action scene-slot" type="button" data-scene="A">A save</button>
+        <button class="action scene-slot" type="button" data-scene="B">B save</button>
+        <button class="action scene-slot" type="button" data-scene="C">C save</button>
+        <button class="action scene-slot" type="button" data-scene="D">D save</button>
+      </div>
+      <p>Shift+click a slot to recall it; normally, click saves the live scene.</p>
+    </div>
+    <div class="studio-card">
+      <h3>Evolving field</h3>
+      <button class="action studio-toggle" id="evolveToggle" type="button" aria-pressed="false"><input id="evolveCheck" type="checkbox" tabindex="-1"> Adapt live</button>
+      <select class="studio-select" id="evolveGoal" aria-label="Evolution goal" style="margin-top:8px">
+        <option value="unison">Grow unison</option>
+        <option value="islands">Grow islands</option>
+        <option value="responsive">Balanced / responsive</option>
+      </select>
+      <p id="evolveStatus">Manual control is active.</p>
+    </div>
+    <div class="studio-card">
+      <h3>Performance</h3>
+      <button class="action" id="recordBtn" type="button" style="width:100%">Record 8 seconds</button>
+      <p id="recordStatus">Exports a WebM from the live canvas.</p>
+    </div>
+    <div class="studio-card studio-card-wide">
+      <h3>Session</h3>
+      <div class="studio-row">
+        <button class="action" id="exportSession" type="button">Export session</button>
+        <button class="action" id="importSession" type="button">Import session</button>
+        <input id="sessionFile" type="file" accept="application/json" hidden>
+      </div>
+      <p>Keep a reproducible seed, parameters, and saved scenes.</p>
+    </div>
+  </div>
+</section>
 
 <button class="fab ui" id="fab" type="button" aria-label="Open the conductor's panel" aria-controls="panel" aria-expanded="false">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
@@ -510,6 +698,9 @@
   const params = { K: 2.4, D: 0.12, reach: 1.0 };
   const sim = { K: 2.4, D: 0.12, reach: 1.0, r: 0, local: 0 };
   let activePreset = 'chorus';
+  let evolutionEnabled = false;
+  let lastEvolutionTick = 0;
+  const scenes = {};
 
   /* ─────────────────────────────  world  ───────────────────────────── */
   const F0 = 1.0;                 // natural tempo of a perfectly average firefly, Hz
@@ -992,6 +1183,323 @@
   }
 
   /* ─────────────────────────────  interface logic  ───────────────────────────── */
+  const studio = $('studio');
+  function setStudio(open) {
+    document.body.classList.toggle('studio-open', open);
+    if (open) studioClose.focus();
+  }
+  const studioLaunch = $('studioLaunch');
+  const studioClose = $('studioClose');
+  studioLaunch.addEventListener('click', () => setStudio(true));
+  studioClose.addEventListener('click', () => setStudio(false));
+
+  let breathTimer = 0;
+  let breathRunning = false;
+  let breathElapsed = 0;
+  let breathPhase = '';
+  function stopBreathing() {
+    breathRunning = false;
+    clearInterval(breathTimer);
+    $('breathOrb').classList.remove('inhale', 'exhale');
+  }
+  function setBreathPhase(next) {
+    if (next === breathPhase) return;
+    breathPhase = next;
+    const orb = $('breathOrb');
+    orb.classList.remove('inhale', 'exhale');
+    void orb.offsetWidth;
+    orb.classList.add(next);
+  }
+  function startBreathing() {
+    stopBreathing();
+    $('grounding').classList.remove('visible');
+    breathRunning = true;
+    breathElapsed = 0;
+    breathPhase = '';
+    $('breathStart').textContent = 'Stop breathing';
+    $('breathDetail').textContent = 'Keep the breath easy. Inhale gently for 4 seconds, then exhale gently for 6. Stop any time.';
+    breathTimer = setInterval(() => {
+      breathElapsed = (breathElapsed + 1) % 10;
+      if (breathElapsed < 4) {
+        setBreathPhase('inhale');
+        $('breathPhase').textContent = 'Breathe in';
+      } else {
+        setBreathPhase('exhale');
+        $('breathPhase').textContent = 'Breathe out slowly';
+      }
+    }, 1000);
+    setBreathPhase('inhale');
+    $('breathPhase').textContent = 'Breathe in';
+  }
+  $('breathStart').addEventListener('click', () => {
+    if (breathRunning) {
+      stopBreathing();
+      $('breathStart').textContent = 'Begin breathing';
+      $('breathPhase').textContent = 'Pause';
+    } else startBreathing();
+  });
+
+  const groundingSteps = [
+    ['5 things you can see', 'Look slowly around you. Silently name five visible things.'],
+    ['4 things you can feel', 'Notice four points of touch: feet, clothing, an object, temperature, or a surface.'],
+    ['3 things you can hear', 'Listen for three nearby or distant sounds.'],
+    ['2 things you can smell', 'Notice two scents, or move toward a familiar, gentle smell if available.'],
+    ['1 thing you can taste', 'Notice a taste in your mouth, or sip water if that is comfortable.']
+  ];
+  let groundingIndex = 0;
+  function showGroundingStep() {
+    const done = groundingIndex >= groundingSteps.length;
+    $('groundingCount').textContent = done ? 'You are here' : groundingSteps[groundingIndex][0];
+    $('groundingText').textContent = done ? 'Pause and notice: what is around you now, in this moment?' : groundingSteps[groundingIndex][1];
+    $('groundingNext').textContent = done ? 'Finish' : 'Next';
+  }
+  $('groundingStart').addEventListener('click', () => {
+    stopBreathing();
+    $('breathStart').textContent = 'Begin breathing';
+    $('breathPhase').textContent = 'Grounding';
+    groundingIndex = 0;
+    showGroundingStep();
+    $('grounding').classList.add('visible');
+  });
+  $('groundingNext').addEventListener('click', () => {
+    if (groundingIndex >= groundingSteps.length) {
+      $('grounding').classList.remove('visible');
+      $('breathPhase').textContent = 'One moment at a time';
+      return;
+    }
+    groundingIndex++;
+    showGroundingStep();
+  });
+  let calmSessionTimer = 0;
+  let calmSessionSeconds = 0;
+  let calmSessionPaused = false;
+  function startCalmSessionTimer() {
+    clearInterval(calmSessionTimer);
+    calmSessionSeconds = 0;
+    calmSessionPaused = false;
+    $('calmPause').textContent = 'Pause session';
+    calmSessionTimer = setInterval(() => {
+      if (calmSessionPaused) return;
+      calmSessionSeconds++;
+      const minutes = String(Math.floor(calmSessionSeconds / 60)).padStart(2, '0');
+      const seconds = String(calmSessionSeconds % 60).padStart(2, '0');
+      $('calmSessionStatus').textContent = `Session timer: ${minutes}:${seconds}`;
+      const limit = Number($('calmDuration').value);
+      if (limit > 0 && calmSessionSeconds >= limit) {
+        clearInterval(calmSessionTimer);
+        $('calmSummary').textContent = `This ${Math.round(limit / 60)}-minute session has ended. You may close it or continue with an open-ended pause.`;
+        $('calmSummary').classList.add('visible');
+      }
+    }, 1000);
+  }
+  $('calmPause').addEventListener('click', () => {
+    calmSessionPaused = !calmSessionPaused;
+    $('calmPause').textContent = calmSessionPaused ? 'Resume session' : 'Pause session';
+  });
+  $('calmRestart').addEventListener('click', () => {
+    stopBreathing();
+    $('calmSummary').classList.remove('visible');
+    startCalmSessionTimer();
+  });
+  $('calmEnd').addEventListener('click', () => {
+    clearInterval(calmSessionTimer);
+    stopBreathing();
+    const minutes = Math.floor(calmSessionSeconds / 60);
+    const seconds = calmSessionSeconds % 60;
+    $('calmSummary').textContent = `Session length ${minutes}m ${seconds}s. What was helpful: nothing is required to feel different. You can return, rest, or seek support.`;
+    $('calmSummary').classList.add('visible');
+  });
+  document.querySelectorAll('[data-calm-mode]').forEach(button => {
+    button.addEventListener('click', () => {
+      document.querySelectorAll('[data-calm-mode]').forEach(other => other.classList.toggle('primary', other === button));
+      const mode = button.dataset.calmMode;
+      if (mode === 'breathing') startBreathing();
+      else if (mode === 'grounding') $('groundingStart').click();
+      else if (mode === 'quick') startBreathing();
+      else if (mode === 'watch') {
+        stopBreathing();
+        $('breathPhase').textContent = 'Just watch';
+        $('breathDetail').textContent = 'You can watch the field and let attention move without a task.';
+      }
+    });
+  });
+  document.querySelectorAll('[data-intensity]').forEach(button => {
+    button.addEventListener('click', () => {
+      document.querySelectorAll('[data-intensity]').forEach(other => other.classList.toggle('primary', other === button));
+      const intensity = button.dataset.intensity;
+      if (intensity === 'manageable') {
+        $('calmRecommendation').textContent = 'Try one minute of comfortable breathing or choose grounding. Keep expectations small.';
+      } else if (intensity === 'strong') {
+        $('calmRecommendation').textContent = 'Stay with the present moment. Feet on the floor, slower exhale if comfortable, and grounding through the senses.';
+      } else {
+        $('calmRecommendation').textContent = 'Move to a safer or more supported place, focus on contact with a trusted person, and use grounding. If you may be in immediate danger or symptoms feel severe or unusual, contact local emergency services.';
+      }
+    });
+  });
+  function setCalm(open) {
+    document.body.classList.toggle('calm-open', open);
+    $('calmOverlay').setAttribute('aria-hidden', String(!open));
+    if (open) {
+      $('calmOverlay').hidden = false;
+      setStudio(false);
+      setPaused(false);
+      evolutionEnabled = false;
+      const check = $('evolveCheck'); if (check) check.checked = false;
+      $('evolveToggle').setAttribute('aria-pressed', 'false');
+      applyPreset('dusk');
+      startCalmSessionTimer();
+      $('calmClose').focus();
+    } else {
+      clearInterval(calmSessionTimer);
+      stopBreathing();
+      $('breathStart').textContent = 'Begin breathing';
+      $('breathPhase').textContent = 'Ready';
+      $('grounding').classList.remove('visible');
+      setTimeout(() => { if (!document.body.classList.contains('calm-open')) $('calmOverlay').hidden = true; }, 460);
+    }
+  }
+  $('calmLaunch').addEventListener('click', () => setCalm(true));
+  $('calmClose').addEventListener('click', () => setCalm(false));
+  $('calmReopen').addEventListener('click', () => setCalm(true));
+  try {
+    $('trustedPerson').value = localStorage.getItem('lumen.trustedPerson') || '';
+  } catch (_) {}
+  $('saveTrustedPerson').addEventListener('click', () => {
+    try {
+      const value = $('trustedPerson').value.trim();
+      if (value) localStorage.setItem('lumen.trustedPerson', value);
+      else localStorage.removeItem('lumen.trustedPerson');
+      $('saveTrustedPerson').textContent = value ? 'Saved locally' : 'Cleared';
+      setTimeout(() => { $('saveTrustedPerson').textContent = 'Save locally'; }, 1400);
+    } catch (_) {
+      $('saveTrustedPerson').textContent = 'Storage unavailable';
+    }
+  });
+  $('clearCalmData').addEventListener('click', () => {
+    try {
+      localStorage.removeItem('lumen.trustedPerson');
+      $('trustedPerson').value = '';
+      $('clearCalmData').textContent = 'Cleared';
+      setTimeout(() => { $('clearCalmData').textContent = 'Clear calm data'; }, 1400);
+    } catch (_) {
+      $('clearCalmData').textContent = 'Storage unavailable';
+    }
+  });
+
+  document.querySelectorAll('[data-scene]').forEach(button => {
+    button.addEventListener('click', e => {
+      const key = button.dataset.scene;
+      if (e.shiftKey && scenes[key]) {
+        params.K = scenes[key].params.K;
+        params.D = scenes[key].params.D;
+        params.reach = scenes[key].params.reach;
+        activePreset = null;
+        updatePresetButtons();
+        refreshControls();
+        for (let i = 0; i < N; i++) theta[i] = scenes[key].theta[i] ?? Math.random() * TAU;
+        return;
+      }
+      scenes[key] = { params: { ...params }, theta: Array.from(theta), savedAt: Date.now() };
+      button.textContent = `${key} saved`;
+      setTimeout(() => { button.textContent = `${key} save`; }, 1200);
+    });
+  });
+
+  $('evolveCheck').addEventListener('change', e => {
+    evolutionEnabled = e.target.checked;
+    $('evolveToggle').setAttribute('aria-pressed', String(evolutionEnabled));
+    $('evolveStatus').textContent = evolutionEnabled ? 'The field is adapting within safe bounds.' : 'Manual control is active.';
+  });
+  $('evolveToggle').addEventListener('click', () => {
+    const check = $('evolveCheck');
+    check.checked = !check.checked;
+    check.dispatchEvent(new Event('change'));
+  });
+
+  function evolveField(now) {
+    if (!evolutionEnabled || now - lastEvolutionTick < 2200) return;
+    lastEvolutionTick = now;
+    const goal = $('evolveGoal').value;
+    if (goal === 'unison') {
+      if (sim.r < .93) params.K = clamp(params.K + .12, 0, 10);
+      params.reach = clamp(params.reach + .025, 0, 1);
+      params.D = clamp(params.D - .002, 0, .3);
+    } else if (goal === 'islands') {
+      params.K = clamp(params.K + (sim.local < .72 ? .12 : -.04), 0, 10);
+      params.reach = clamp(params.reach - .035, 0, 1);
+      params.D = clamp(params.D + .001, 0, .3);
+    } else {
+      params.K = clamp(params.K + (sim.r < .45 ? .08 : sim.r > .88 ? -.06 : 0), 0, 10);
+      params.reach = clamp(.5 + (sim.r - sim.local) * .25, 0, 1);
+      params.D = clamp(params.D + (sim.r > .9 ? .002 : -.001), 0, .3);
+    }
+    activePreset = null;
+    updatePresetButtons();
+    refreshControls();
+    $('evolveStatus').textContent = `${$('evolveGoal').selectedOptions[0].text}: ${Math.round(sim.r * 100)}% harmony`;
+  }
+
+  let recorder = null;
+  $('recordBtn').addEventListener('click', async () => {
+    if (!canvas.captureStream || !window.MediaRecorder) {
+      $('recordStatus').textContent = 'Canvas recording is not supported in this browser.';
+      return;
+    }
+    if (recorder) return;
+    const stream = canvas.captureStream(30);
+    const types = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    const type = types.find(t => MediaRecorder.isTypeSupported(t));
+    try { recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined); }
+    catch (_) { recorder = new MediaRecorder(stream); }
+    const chunks = [];
+    recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    recorder.onstop = () => {
+      const blob = new Blob(chunks, { type: recorder.mimeType || 'video/webm' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `lumen-${Date.now()}.webm`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      stream.getTracks().forEach(track => track.stop());
+      recorder = null;
+      $('recordStatus').textContent = 'Recording saved.';
+    };
+    recorder.start();
+    $('recordStatus').textContent = 'Recording…';
+    setTimeout(() => {
+      if (recorder && recorder.state !== 'inactive') recorder.stop();
+    }, 8000);
+  });
+
+  $('exportSession').addEventListener('click', () => {
+    const data = {
+      version: 1,
+      params,
+      phases: Array.from(theta),
+      scenes: Object.fromEntries(Object.entries(scenes).map(([key, scene]) => [key, { params: scene.params, theta: scene.theta }]))
+    };
+    const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `lumen-session-${Date.now()}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  });
+  $('importSession').addEventListener('click', () => $('sessionFile').click());
+  $('sessionFile').addEventListener('change', async e => {
+    const file = e.target.files && e.target.files[0]; if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (data.params) Object.assign(params, data.params);
+      if (data.phases && data.phases.length === N) for (let i = 0; i < N; i++) theta[i] = data.phases[i];
+      if (data.scenes) Object.assign(scenes, data.scenes);
+      activePreset = null; updatePresetButtons(); refreshControls();
+    } catch (_) {
+      $('studioTitle').textContent = 'Session could not be imported';
+    }
+    e.target.value = '';
+  });
+
   function setFill(el) {
     const min = parseFloat(el.min), max = parseFloat(el.max), v = parseFloat(el.value);
     el.style.setProperty('--fill', (((v - min) / (max - min)) * 100).toFixed(2) + '%');
@@ -1126,7 +1634,11 @@
     else if (k === 'h') toggleUI();
     else if (k === 'm') toggleSound();
     else if (k === '1' || k === '2' || k === '3') applyPreset(['dusk', 'archipelago', 'chorus'][Number(k) - 1]);
-    else if (k === 'escape' && mobileQuery.matches) setPanel(false);
+    else if (k === 'escape') {
+      if (document.body.classList.contains('calm-open')) setCalm(false);
+      else if (document.body.classList.contains('studio-open')) setStudio(false);
+      else if (mobileQuery.matches) setPanel(false);
+    }
   });
 
   let resizeTimer = 0;
@@ -1170,6 +1682,7 @@
     let dt = (now - lastTime) / 1000; lastTime = now;
     if (!(dt > 0)) dt = 0; if (dt > 0.1) dt = 0.1;
     if (paused || document.hidden) return;
+    evolveField(now);
 
     if (choir.on) audioHits.fill(0);
     acc += Math.min(dt, 0.075);
@@ -1196,6 +1709,7 @@
   // Let the evening settle a moment before the first exposure.
   for (let i = 0; i < 20; i++) step(STEP);
   requestAnimationFrame(frame);
+  setCalm(true);
 
   // A small, documented handle for tinkerers and automated checks.
   window.Lumen = {
@@ -1215,6 +1729,9 @@
     rekindle,
     pulse: (x, y) => sendPulse(x, y)
   };
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  }
 })();
 </script>
 </body>
